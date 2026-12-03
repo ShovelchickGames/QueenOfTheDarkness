@@ -4,7 +4,7 @@
 # 002: A taller board for taller screens
 
 - **Date:** 2026-12-03
-- **Status:** Done in code; the owner reported bars still showing, and the macOS full screen path was changed (below); not yet checked on screen
+- **Status:** Done; checked on screen by the owner on their Mac (the green button and Ctrl+Cmd+F fill the screen); Windows not checked
 - **Area:** rendering, data
 
 ## The goal
@@ -34,6 +34,14 @@ The owner still saw bars, and said F11 does nothing on the Mac (the Mac's keyboa
 
 Ctrl+Cmd+F filled the screen; the green button did not, and the owner also found the Forfeit question unresponsive. The first fix, on a zoomed window, restored it and asked for the game's full screen straight away, and on the system's own full screen it asked the system for full screen again, which can take the window out of it; the game then followed it out and in again. That loop is the likeliest cause of the bars and of the unresponsive question (the question is drawn and answered by the game, whose loop was busy). It is a guess: it was not seen. Now, on macOS: a zoomed window goes to the game's full screen exactly as Ctrl+Cmd+F does, with no restore first; the system's own full screen is adopted as it is, with no request to the system; leaving is followed only by the game's own toggle, and a window coming back from full screen is not taken for zoomed again for 1.5 seconds. `QOTD_DIAGNOSTICS=1` also prints each of these decisions.
 
+### What the log showed, and the fix that worked
+
+The owner's runs, logged with `QOTD_DIAGNOSTICS=<file path>` (a path also writes the lines to that file; a state line is written each second), showed what was wrong with the green button. The game's macOS code limited the window's largest size, and with that limit macOS makes the green button *zoom* the window (to 1448×814) instead of making it full screen. The game then asked for full screen of a zoomed window: SDL reported full screen (flags 0x16A7) and the display's 1512×982 for the drawing area, but the window stayed 1448×814 and stayed maximized, so a 1512×982 picture was shown in a smaller window, and the top was cut off. Restoring the window first did not help (it stayed maximized for 1.5 seconds). The guesses in the two follow-ups above were wrong; the log was needed.
+
+The fix that the owner confirmed: on macOS the game no longer limits the window's largest size (`LimitWindowSize`; the 16:9 sizing of a dragged window already clamps to the largest play window), so the green button gives the system's own full screen. The game accepts it (`FollowMacFullScreen`: it does not ask for full screen again) and uses the window's reported size as the drawing area, so the board grows to 1512×982's shape. The game follows the system out of full screen. Ctrl+Cmd+F, from `Game/Input.json`, also works. Windows keeps its window limit and its own full-screen code, unchanged.
+
+Not resolved: the owner reported that the Forfeit question did not respond while this was under way. No change touched the question's own code, and it was not looked at again after the full-screen fix.
+
 ## Decisions and trade-offs
 
 - **Decision:** grow the layout rather than crop or stretch, as the owner agreed. The limit 830 is the Mac's shape (831) rounded down; a wider range would make the gap between the two sides larger than the design intends, so it is in data to change.
@@ -41,7 +49,7 @@ Ctrl+Cmd+F filled the screen; the green button did not, and the owner also found
 - **Trade-off:** the extra height all goes to spacing, not to bigger cards, so on a 16:10 screen the board looks airier rather than larger.
 - The ultrawide question (what the side space shows) is still open; the surround colour and picture cover it for now.
 - The macOS window shape (`setContentAspectRatio`) fix proposed earlier was not done, since the bars were in full screen only.
-- **Risk:** if macOS leaves its zoomed flag set after full screen is left, the game would enter full screen again; this was not seen and cannot be tested without watching it.
+- **Not checked:** Windows, which was not changed in behaviour, and a macOS window dragged larger than the desktop (the aspect sizing clamps it, but it was not looked at).
 
 ## Verification
 
