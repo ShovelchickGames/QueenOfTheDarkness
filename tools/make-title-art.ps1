@@ -4,11 +4,18 @@ Add-Type -AssemblyName System.Drawing
 
 $appData = Join-Path $PSScriptRoot '../src/AppData'
 $art = Get-Content (Join-Path $appData 'Game/TitleScreen/TitleScreenArt.json') -Raw | ConvertFrom-Json
-$family = [System.Drawing.FontFamily]::new($art.font)
+$font = Get-Content (Join-Path $appData $art.font) -Raw | ConvertFrom-Json
+$fonts = [System.Drawing.Text.PrivateFontCollection]::new()
+$fonts.AddFontFile((Resolve-Path (Join-Path $appData $font.file)).Path)
+$family = $fonts.Families[0]
+$style = [System.Drawing.FontStyle]::Bold
+if (-not $family.IsStyleAvailable($style)) {
+    $style = [System.Drawing.FontStyle]::Regular
+}
 
 function Get-WordPath([string]$text, [float]$size) {
     $path = [System.Drawing.Drawing2D.GraphicsPath]::new()
-    $path.AddString($text, $family, 0, $size, [System.Drawing.PointF]::new(0, 0),
+    $path.AddString($text, $family, [int]$style, $size, [System.Drawing.PointF]::new(0, 0),
         [System.Drawing.StringFormat]::GenericTypographic)
     $path
 }

@@ -1,5 +1,5 @@
 {
-  "font": "Arial Black",
+  "font": "Game/Fonts/UiFont.json",
   "textColor": "#000000",
   "referenceWord": { "text": "DARKNESS", "imageWidth": 2304 },
   "words": [

@@ -31,6 +31,7 @@ public class GameDataTests
         string[] assets =
         [
             introFont.File,
+            Assert.IsType<string>(intro.Music),
             dungine.Frames,
             dungine.Sound,
             .. title.WordImages,

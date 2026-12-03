@@ -132,14 +132,10 @@ internal sealed class ShovelchickIntro : IDisposable
         float strideLength = (Center - start) / 8;
         const float brakingTime = .45f;
         float turnStart = MathHelper.Lerp(WalkEnd, TurnEnd, .56f);
-        // Hold each pose across several screen frames. Restart the cadence at each action cue
-        // so the feet settle and the shovel lands on the same frames as their cues.
+        // Hold each walking and turning pose across several screen frames.
         (float cue, float posesPerSecond) = _time switch
         {
-            _ when _time >= Impact + Recovery => (Impact + Recovery, 8f),
-            _ when _time >= Impact => (Impact, 6f),
-            _ when _time >= LiftEnd => (LiftEnd, 7f),
-            _ when _time >= TurnEnd => (TurnEnd, 5f),
+            _ when _time >= TurnEnd => (TurnEnd, 10f),
             _ when _time >= turnStart => (turnStart, 10f),
             _ when _time >= WalkEnd => (WalkEnd, 9f),
             _ => (0f, 12f),
@@ -147,8 +143,8 @@ internal sealed class ShovelchickIntro : IDisposable
         int frame = (int)MathF.Floor((_time - cue) * posesPerSecond);
         if (_time < WalkEnd)
         {
-            // Alternate two-, one- and three-tick holds for a staggered gait.
-            frame -= (frame % 6) switch { 1 or 4 => 1, 5 => 2, _ => 0 };
+            // Mix quick steps with a three-tick hesitation and a longer four-tick stall.
+            frame -= (frame % 12) switch { 1 or 4 or 8 => 1, 5 or 9 => 2, 10 => 3, _ => 0 };
         }
         float poseTime = cue + frame / posesPerSecond;
         float Progress(float from, float to) => MathHelper.Clamp((poseTime - from) / (to - from), 0, 1);
@@ -159,9 +155,27 @@ internal sealed class ShovelchickIntro : IDisposable
         float steps = 8 * distance;
         float turn = Ease(turnStart, TurnEnd);
         float settle = Ease(WalkEnd - .32f, WalkEnd);
-        float lift = Ease(TurnEnd, LiftEnd);
-        float strike = MathF.Pow(Progress(LiftEnd, Impact), 2.1f);
-        float recover = Ease(Impact, Impact + Recovery);
+        // After the turn, cut between distinct poses. Hold the raised shovel until
+        // just before contact, then freeze on impact before snapping upright.
+        float lift = _time switch
+        {
+            _ when _time >= LiftEnd => 1f,
+            _ when _time >= MathHelper.Lerp(TurnEnd, LiftEnd, .76f) => .78f,
+            _ when _time >= MathHelper.Lerp(TurnEnd, LiftEnd, .35f) => .36f,
+            _ => 0f,
+        };
+        float strike = _time switch
+        {
+            _ when _time >= Impact => 1f,
+            _ when _time >= MathHelper.Lerp(LiftEnd, Impact, .8f) => .54f,
+            _ => 0f,
+        };
+        float recover = _time switch
+        {
+            _ when _time >= Impact + Recovery => 1f,
+            _ when _time >= Impact + Recovery * .68f => .72f,
+            _ => 0f,
+        };
         float brace = strike * (1 - recover);
         float x = start + steps * strideLength;
         float cadence = steps * MathF.PI;

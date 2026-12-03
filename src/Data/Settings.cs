@@ -135,8 +135,9 @@ internal sealed record InputBinding(Keys[] Keys, Buttons[] Buttons)
 /// <param name="FadeSeconds">How long the fade takes.</param>
 /// <param name="FadeColor">The colour faded to.</param>
 /// <param name="Ident">The animation itself.</param>
+/// <param name="Music">Optional WAV cue played during the studio intro.</param>
 internal sealed record StudioIntroSettings(
-    float HoldSeconds, float FadeSeconds, Color FadeColor, ShovelchickIntroSettings Ident);
+    float HoldSeconds, float FadeSeconds, Color FadeColor, ShovelchickIntroSettings Ident, string? Music = null);
 
 /// <summary>AppData/Dungine/Dungine.json</summary>
 /// <param name="Frames">A ZIP archive of JPEG frames, named in playback order.</param>

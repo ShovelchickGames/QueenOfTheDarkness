@@ -2,6 +2,7 @@
 // 261130_documentation
 
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using ShovelchickGames.Startup;
 using QueenOfTheDarkness.Data;
@@ -18,6 +19,8 @@ internal sealed class StudioIntroScene : IScene
     private readonly UiFont _wordmarkFont;
     private readonly SpriteBatch _sprites;
     private readonly Texture2D _pixel;
+    private readonly SoundEffectInstance? _music;
+    private bool _musicStarted;
     private TimeSpan _time;
 
     /// <summary>Loads the intro.</summary>
@@ -29,6 +32,7 @@ internal sealed class StudioIntroScene : IScene
         _device = device;
         _next = next;
         _settings = data.Load<StudioIntroSettings>("Game/SGIntro/SGIntro.json");
+        _music = _settings.Music is { } music ? data.LoadSound(music)?.CreateInstance() : null;
         _wordmarkFont = new UiFont(device, data, _settings.Ident.WordmarkFont);
         _intro = new ShovelchickIntro(device, _wordmarkFont, _settings.Ident);
         _sprites = new SpriteBatch(device);
@@ -45,12 +49,29 @@ internal sealed class StudioIntroScene : IScene
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
+        if (input.SkipPressed || input.Clicked || _time + elapsed > FadeStart + FadeDuration)
+            return _next();
+
+        if (!_musicStarted)
+        {
+            _music?.Play();
+            _musicStarted = true;
+        }
+        else if (_music?.State == SoundState.Paused)
+        {
+            _music.Resume();
+        }
+
         _time += elapsed;
         _intro.Advance(elapsed);
+        return this;
+    }
 
-        return input.SkipPressed || input.Clicked || _time > FadeStart + FadeDuration
-            ? _next()
-            : this;
+    /// <inheritdoc/>
+    public void Pause()
+    {
+        if (_music?.State == SoundState.Playing)
+            _music.Pause();
     }
 
     /// <inheritdoc/>
@@ -70,6 +91,7 @@ internal sealed class StudioIntroScene : IScene
     /// <inheritdoc/>
     public void Dispose()
     {
+        _music?.Dispose();
         _intro.Dispose();
         _wordmarkFont.Dispose();
         _sprites.Dispose();
