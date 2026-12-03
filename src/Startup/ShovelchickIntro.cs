@@ -238,8 +238,10 @@ internal sealed class ShovelchickIntro : IDisposable
         Vector2 normal = new(-axis.Y, axis.X);
         Vector2 dragTip = new(MathHelper.Lerp(x - 107, Center - 69, turn), Ground);
         Vector2 carry = dragTip + new Vector2(MathF.Sin(carryTilt), -MathF.Cos(carryTilt)) * gripDistance;
-        Vector2 raised = new(Center + 26, Ground - 232);
-        Vector2 plantedGrip = new Vector2(Center, Ground) + axis * gripDistance;
+        // Her right arm is on screen-left once she faces the viewer.
+        float strikeX = Center - 62;
+        Vector2 raised = new(strikeX + 40, Ground - 232);
+        Vector2 plantedGrip = new Vector2(strikeX, Ground) + axis * gripDistance;
         Vector2 lowerHand = Vector2.Lerp(Vector2.Lerp(carry, raised, lift), plantedGrip, strike);
         Vector2 tip = lowerHand - axis * gripDistance;
 
