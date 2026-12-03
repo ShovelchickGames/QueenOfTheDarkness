@@ -28,6 +28,9 @@ public class QueenOfTheDarknessGame : Game
     private bool _fullScreen;
     // macOS only: the system has been seen to be full screen since the game asked, so a later change is the player's.
     private bool _fullScreenSeen;
+    // macOS only: until when a zoomed window is left alone, since a window coming back from full screen may still say so.
+    private long _zoomIgnoredUntil;
+    private long _nextReport;
     private SceneFlow? _flow;
     private ConfirmDialog? _dialog;
     private bool _resizeHooked;
@@ -204,6 +207,7 @@ public class QueenOfTheDarknessGame : Game
         }
         else
         {
+            _zoomIgnoredUntil = Environment.TickCount64 + 1500;
             _graphics.IsFullScreen = false;
             _graphics.PreferredBackBufferWidth = _windowedSize.X;
             _graphics.PreferredBackBufferHeight = _windowedSize.Y;
@@ -221,9 +225,11 @@ public class QueenOfTheDarknessGame : Game
     }
 
     /// <summary>
-    /// On macOS the green button is the player's way to full screen, and it zooms the window instead, so a zoomed window
-    /// becomes the game's full screen, in which the board grows to the screen's shape. If the system leaves full screen
-    /// by itself (its own control, or Mission Control), the game follows and gives back the window it had.
+    /// On macOS the green button is the player's way to full screen. It either zooms the window or puts it in the
+    /// system's own full screen. Either way the game goes to the same full screen as Ctrl+Cmd+F, where the board grows
+    /// to the screen's shape: a zoomed window is given the game's full screen, and the system's is adopted as it is,
+    /// without asking the system for it again. If the system leaves full screen by itself, the game follows and gives
+    /// back the window it had.
     /// </summary>
     private void FollowMacFullScreen()
     {
@@ -232,15 +238,27 @@ public class QueenOfTheDarknessGame : Game
         {
             _fullScreenSeen |= systemFullScreen;
             if (_fullScreenSeen && !systemFullScreen)
+            {
+                BoardDiagnostics.Say("the system left full screen; following");
                 ToggleFullScreen();
+            }
         }
-        else if (WindowLimits.IsMaximized(Window.Handle) || systemFullScreen)
+        else if (systemFullScreen)
         {
-            // Back to a normal window first, so what the window returns to is the play window and not the zoomed one.
-            if (!systemFullScreen)
-                WindowLimits.Restore(Window.Handle);
+            BoardDiagnostics.Say("the system is full screen (green button); adopting it");
+            _windowedSize = _playWindowSize;
+            WindowLimits.LiftMaximumSize(Window.Handle);
+            DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+            _graphics.PreferredBackBufferWidth = display.Width;
+            _graphics.PreferredBackBufferHeight = display.Height;
+            _graphics.ApplyChanges();
+            _fullScreen = true;
+            _fullScreenSeen = true;
+        }
+        else if (Environment.TickCount64 >= _zoomIgnoredUntil && WindowLimits.IsMaximized(Window.Handle))
+        {
+            BoardDiagnostics.Say("the window was zoomed (green button); going full screen");
             ToggleFullScreen(_playWindowSize);
-            _fullScreenSeen = systemFullScreen;
         }
     }
 
@@ -365,6 +383,14 @@ public class QueenOfTheDarknessGame : Game
         _confirmWasDown = confirmDown;
         _cancelWasDown = cancelDown;
 
+        if (_largestWindow.X > 0 && Environment.TickCount64 >= _nextReport)
+        {
+            _nextReport = Environment.TickCount64 + 1000;
+            (int w, int h) = WindowLimits.GetSize(Window.Handle);
+            BoardDiagnostics.Say($"state: flags 0x{WindowLimits.Flags(Window.Handle):X}, window {w}x{h}, drawing area {GraphicsDevice.PresentationParameters.BackBufferWidth}x{GraphicsDevice.PresentationParameters.BackBufferHeight}, "
+                + $"viewport {GraphicsDevice.Viewport.Width}x{GraphicsDevice.Viewport.Height}, own full screen {_fullScreen}");
+        }
+
         if (OperatingSystem.IsMacOS() && _largestWindow.X > 0)
             FollowMacFullScreen();
         else if (!_fullScreen && _largestWindow.X > 0 && WindowLimits.IsMaximized(Window.Handle))
@@ -394,8 +420,8 @@ public class QueenOfTheDarknessGame : Game
         }
 
         _skipWasDown = skipDown;
-        // On macOS the window's size in full screen is the system's (below the camera notch, say), not the display's.
-        if ((!_fullScreen || OperatingSystem.IsMacOS()) && _largestWindow.X > 0)
+        // In full screen the drawing area is the display's, not the window's: on macOS the window still reports its old size.
+        if (!_fullScreen && _largestWindow.X > 0)
             KeepDrawingAreaOnWindow();
         _clickWasDown = clickDown;
         _rightWasDown = rightDown;

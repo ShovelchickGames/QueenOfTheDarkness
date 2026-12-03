@@ -158,6 +158,11 @@ internal static class WindowLimits
         return (SDL_GetWindowFlags(window) & maximized) != 0;
     }
 
+    /// <summary>The window's SDL flags, for diagnostics.</summary>
+    /// <param name="window">The window's handle, from <c>Window.Handle</c>.</param>
+    /// <returns>The flags.</returns>
+    public static uint Flags(IntPtr window) => SDL_GetWindowFlags(window);
+
     /// <summary>Tells whether the window is full screen, by the game's own request or the system's (such as macOS's).</summary>
     /// <param name="window">The window's handle, from <c>Window.Handle</c>.</param>
     /// <returns><see langword="true"/> while the window is full screen.</returns>

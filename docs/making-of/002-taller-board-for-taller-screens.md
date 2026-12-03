@@ -30,6 +30,10 @@ The owner still saw bars, and said F11 does nothing on the Mac (the Mac's keyboa
 - `QOTD_DIAGNOSTICS=1` in the environment prints, on stderr, the display mode, window and drawing area when full screen changes, and the board height whenever it changes.
 - A test for chords (92 of 92 pass).
 
+### Second follow-up: the green button still had bars, and the forfeit question did not answer
+
+Ctrl+Cmd+F filled the screen; the green button did not, and the owner also found the Forfeit question unresponsive. The first fix, on a zoomed window, restored it and asked for the game's full screen straight away, and on the system's own full screen it asked the system for full screen again, which can take the window out of it; the game then followed it out and in again. That loop is the likeliest cause of the bars and of the unresponsive question (the question is drawn and answered by the game, whose loop was busy). It is a guess: it was not seen. Now, on macOS: a zoomed window goes to the game's full screen exactly as Ctrl+Cmd+F does, with no restore first; the system's own full screen is adopted as it is, with no request to the system; leaving is followed only by the game's own toggle, and a window coming back from full screen is not taken for zoomed again for 1.5 seconds. `QOTD_DIAGNOSTICS=1` also prints each of these decisions.
+
 ## Decisions and trade-offs
 
 - **Decision:** grow the layout rather than crop or stretch, as the owner agreed. The limit 830 is the Mac's shape (831) rounded down; a wider range would make the gap between the two sides larger than the design intends, so it is in data to change.
