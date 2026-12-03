@@ -120,14 +120,16 @@ internal sealed record DialogText(string Message, string Confirm, string Cancel,
 /// <summary>The keys and gamepad buttons for one action.</summary>
 /// <param name="Keys">The keyboard keys.</param>
 /// <param name="Buttons">The gamepad buttons.</param>
-internal sealed record InputBinding(Keys[] Keys, Buttons[] Buttons)
+/// <param name="Chords">Optional groups of keys that act together: the action is held when every key of a group is down, such as Control, Command and F.</param>
+internal sealed record InputBinding(Keys[] Keys, Buttons[] Buttons, Keys[][]? Chords = null)
 {
     /// <summary>Checks whether the action is held.</summary>
     /// <param name="keyboard">The keyboard state.</param>
     /// <param name="gamePad">The gamepad state.</param>
-    /// <returns><see langword="true"/> if any of its keys or buttons is down.</returns>
+    /// <returns><see langword="true"/> if any of its keys or buttons is down, or all the keys of one of its chords.</returns>
     public bool IsDown(KeyboardState keyboard, GamePadState gamePad) =>
-        Array.Exists(Keys, keyboard.IsKeyDown) || Array.Exists(Buttons, gamePad.IsButtonDown);
+        Array.Exists(Keys, keyboard.IsKeyDown) || Array.Exists(Buttons, gamePad.IsButtonDown)
+        || (Chords?.Any(chord => chord.Length > 0 && Array.TrueForAll(chord, keyboard.IsKeyDown)) ?? false);
 }
 
 /// <summary>AppData/Game/SGIntro/SGIntro.json</summary>

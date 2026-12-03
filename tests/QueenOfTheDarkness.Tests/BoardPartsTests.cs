@@ -26,6 +26,49 @@ public class BoardPartsTests
     private static FrameRules Rules(float maxWidth = 100) =>
         new(X: 0, Y: 10, Size: 10, LineHeight: 10, MaxWidth: maxWidth, CutoutX: 80, CutoutTop: 1000, CutoutGap: 0);
 
+    /// <summary>The board is 16:9 in a 16:9 window, grows in a taller one up to its greatest height, and is never squeezed.</summary>
+    [Fact]
+    public void TheBoardGrowsTallerInATallerWindowUpToItsLimit()
+    {
+        Assert.Equal(720, BoardGeometry.DesignHeightFor(1280, 720, 1280, 720, 830));
+        // A Mac's full screen, 3024 by 1964, is about 16:10.4.
+        Assert.Equal(830, BoardGeometry.DesignHeightFor(3024, 1964, 1280, 720, 830));
+        Assert.Equal(800, BoardGeometry.DesignHeightFor(1600, 1000, 1280, 720, 830));
+        // A window wider than 16:9 does not squeeze the board, and a window of no size is left alone.
+        Assert.Equal(720, BoardGeometry.DesignHeightFor(3440, 1440, 1280, 720, 830));
+        Assert.Equal(720, BoardGeometry.DesignHeightFor(0, 0, 1280, 720, 830));
+        // The board fills the window's width, so it is as tall as the window when the height is within the limit.
+        (float scale, Vector2 offset) = BoardGeometry.Fit(1600, 1000, 1280, 800);
+        Assert.Equal(1.25f, scale);
+        Assert.Equal(Vector2.Zero, offset);
+    }
+
+    /// <summary>A chord needs all its keys; a single key still works, and the Mac's full-screen chord is in data.</summary>
+    [Fact]
+    public void AChordNeedsAllItsKeys()
+    {
+        var binding = new InputBinding([Microsoft.Xna.Framework.Input.Keys.F11], [],
+            [[Microsoft.Xna.Framework.Input.Keys.LeftControl, Microsoft.Xna.Framework.Input.Keys.LeftWindows, Microsoft.Xna.Framework.Input.Keys.F]]);
+        var none = default(Microsoft.Xna.Framework.Input.GamePadState);
+        var Keyboard = (params Microsoft.Xna.Framework.Input.Keys[] keys) => new Microsoft.Xna.Framework.Input.KeyboardState(keys);
+        Assert.True(binding.IsDown(Keyboard(Microsoft.Xna.Framework.Input.Keys.F11), none));
+        Assert.False(binding.IsDown(Keyboard(Microsoft.Xna.Framework.Input.Keys.LeftControl, Microsoft.Xna.Framework.Input.Keys.F), none));
+        Assert.True(binding.IsDown(Keyboard(Microsoft.Xna.Framework.Input.Keys.LeftControl, Microsoft.Xna.Framework.Input.Keys.LeftWindows,
+            Microsoft.Xna.Framework.Input.Keys.F), none));
+        using var data = new GameData(AppData);
+        Assert.NotEmpty(data.Load<InputSettings>("Game/Input.json").FullScreen.Chords!);
+    }
+
+    /// <summary>The greatest height may not be below the board's own, and the shipped data is in range.</summary>
+    [Fact]
+    public void TheGreatestBoardHeightIsInRange()
+    {
+        BoardSettings board = Board();
+        Assert.True(board.MaxDesignHeight >= board.DesignHeight);
+        var error = Assert.Throws<InvalidDataException>(() => (board with { MaxDesignHeight = board.DesignHeight - 1 }).Validate("GameBoard.json"));
+        Assert.Contains("maxDesignHeight", error.Message);
+    }
+
     /// <summary>A name's first line takes whole words up to the limit; a long first word still goes alone.</summary>
     [Fact]
     public void ANameIsSplitAtWholeWordsWithinTheLimit()

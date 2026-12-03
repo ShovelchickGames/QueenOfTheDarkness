@@ -1726,6 +1726,7 @@ internal sealed class GameBoardScene : IScene
             {
                 ForgetLayout();
                 _designHeight = height;
+                BoardDiagnostics.Say($"board height {height} (least {_settings.DesignHeight}, greatest {_settings.MaxDesignHeight}) for a drawing area of {view.Width}x{view.Height}");
             }
 
             return _designHeight;

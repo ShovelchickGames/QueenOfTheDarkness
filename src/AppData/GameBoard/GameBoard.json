@@ -5,6 +5,7 @@
   "cardFrames": "Card/Frames.json",
   "designWidth": 1280,
   "designHeight": 720,
+  "maxDesignHeight": 830,
   "colors": {
     "background": "#1E3136",
     "opponentHalf": "#192A2F",
@@ -33,7 +34,7 @@
     "overlay": "#000000",
     "overlayText": "#FFFFFF",
     "shadow": "#000000",
-    "bars": "#000000",
+    "bars": "#101A1D",
     "zoomGlow": "#FFFFFF"
   },
   "layout": {
