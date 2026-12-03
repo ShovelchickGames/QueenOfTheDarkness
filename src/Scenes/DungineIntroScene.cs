@@ -17,6 +17,7 @@ internal sealed class DungineIntroScene : IScene
     private readonly ZipArchiveEntry[] _frames;
     private readonly double _framesPerSecond;
     private readonly Color _barColor;
+    private readonly int? _smoothFromFrame;
     private readonly SoundEffectInstance? _sound;
     private readonly MemoryStream _frameBytes = new();
     private Texture2D? _texture;
@@ -36,6 +37,7 @@ internal sealed class DungineIntroScene : IScene
         DungineSettings settings = data.Load<DungineSettings>(SettingsFile);
         _framesPerSecond = settings.FramesPerSecond;
         _barColor = settings.BarColor;
+        _smoothFromFrame = settings.SmoothFromFrame;
         if (!double.IsFinite(_framesPerSecond) || _framesPerSecond <= 0)
             throw new InvalidDataException($"{data.AssetPath(SettingsFile)} needs a positive frame rate.");
 
@@ -110,8 +112,11 @@ internal sealed class DungineIntroScene : IScene
         var bounds = new Rectangle((view.Width - width) / 2, (view.Height - height) / 2, width, height);
 
         _device.Clear(_barColor);
-        // Preserve the dither dots when the intro is scaled to the viewport.
-        _sprites.Begin(samplerState: SamplerState.PointClamp);
+        // Preserve the entrance dots and smooth the closing card's lettering.
+        SamplerState sampler = _smoothFromFrame is int firstSmoothFrame && frame >= firstSmoothFrame
+            ? SamplerState.LinearClamp
+            : SamplerState.PointClamp;
+        _sprites.Begin(samplerState: sampler);
         _sprites.Draw(picture, bounds, Color.White);
         _sprites.End();
     }

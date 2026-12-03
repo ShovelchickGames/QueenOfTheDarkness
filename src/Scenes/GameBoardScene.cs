@@ -29,6 +29,7 @@ internal sealed class GameBoardScene : IScene
 
     private readonly SpriteBatch _sprites;
     private readonly Texture2D _pixel;
+    private readonly Texture2D? _surround;
     private readonly RoundedShapes _rounded;
     private readonly Random _random;
     private readonly Dictionary<Texture2D, int> _artWidths = [];
@@ -54,6 +55,7 @@ internal sealed class GameBoardScene : IScene
     private int _spreadHandWidth;
     // Positions that are the same all match, in design pixels; worked out when first asked and kept until the next match.
     private float? _columnX;
+    private int _designHeight;
     private int? _slotsLeft;
     private int? _opponentSlotsTop;
     private int? _playerSlotsTop;
@@ -104,6 +106,8 @@ internal sealed class GameBoardScene : IScene
         _sprites = new SpriteBatch(device);
         _pixel = new Texture2D(device, 1, 1);
         _pixel.SetData([Color.White]);
+        if (_settings.SurroundImage is { } surround)
+            _surround = data.LoadTexture(device, surround);
         _rounded = new RoundedShapes(device);
         _arrowImage = MakeArrow(device);
         _lifeChanges = new LifeChangeTracker(_settings.Style.LifeChange);
@@ -161,6 +165,7 @@ internal sealed class GameBoardScene : IScene
     /// </summary>
     private void ForgetLayout()
     {
+        _designHeight = _settings.DesignHeight;
         _columnX = null;
         _slotsLeft = null;
         _opponentSlotsTop = null;
@@ -193,6 +198,8 @@ internal sealed class GameBoardScene : IScene
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
+        // The board's height follows the window's shape; asked first, so positions kept are never worked out for a stale one.
+        _ = DesignHeight;
         _pointer = ToDesign(input.Pointer);
         // A right click enlarges the card under the pointer, or puts the enlarged card away when over none; a
         // left click anywhere, or the quit key, puts it away and does nothing else.
@@ -593,6 +600,7 @@ internal sealed class GameBoardScene : IScene
     /// <inheritdoc/>
     public void Draw()
     {
+        _ = DesignHeight;
         BoardColors colors = _settings.Colors;
         Viewport view = _device.Viewport;
         float scale = Fit().Scale;
@@ -636,7 +644,7 @@ internal sealed class GameBoardScene : IScene
         _sprites.End();
     }
 
-    /// <summary>Covers whatever lies outside the board, at its own ratio, with black, in window pixels.</summary>
+    /// <summary>Covers whatever lies outside the board, at its own ratio, with the surround (a colour or a picture from data), in window pixels.</summary>
     /// <param name="view">The window's drawing area.</param>
     private void DrawBars(Viewport view)
     {
@@ -644,12 +652,33 @@ internal sealed class GameBoardScene : IScene
         int left = (int)MathF.Round(offset.X);
         int top = (int)MathF.Round(offset.Y);
         int right = left + (int)MathF.Round(_settings.DesignWidth * scale);
-        int bottom = top + (int)MathF.Round(_settings.DesignHeight * scale);
-        Color bars = _settings.Colors.Bars;
-        _sprites.Draw(_pixel, new Rectangle(0, 0, left, view.Height), bars);
-        _sprites.Draw(_pixel, new Rectangle(right, 0, view.Width - right, view.Height), bars);
-        _sprites.Draw(_pixel, new Rectangle(left, 0, right - left, top), bars);
-        _sprites.Draw(_pixel, new Rectangle(left, bottom, right - left, view.Height - bottom), bars);
+        int bottom = top + (int)MathF.Round(DesignHeight * scale);
+        Rectangle[] surround =
+        [
+            new(0, 0, left, view.Height), new(right, 0, view.Width - right, view.Height),
+            new(left, 0, right - left, top), new(left, bottom, right - left, view.Height - bottom),
+        ];
+        foreach (Rectangle area in surround)
+        {
+            if (area.Width <= 0 || area.Height <= 0)
+                continue;
+
+            if (_surround is null)
+            {
+                _sprites.Draw(_pixel, area, _settings.Colors.Bars);
+                continue;
+            }
+
+            // The picture covers the whole window, cut at its edges; each part is the piece of it that lies under that area.
+            float cover = Math.Max((float)view.Width / _surround.Width, (float)view.Height / _surround.Height);
+            float shiftX = (view.Width - _surround.Width * cover) / 2;
+            float shiftY = (view.Height - _surround.Height * cover) / 2;
+            var source = new Rectangle((int)MathF.Floor((area.X - shiftX) / cover), (int)MathF.Floor((area.Y - shiftY) / cover),
+                Math.Max(1, (int)MathF.Ceiling(area.Width / cover)), Math.Max(1, (int)MathF.Ceiling(area.Height / cover)));
+            source.Width = Math.Min(source.Width, _surround.Width - source.X);
+            source.Height = Math.Min(source.Height, _surround.Height - source.Y);
+            _sprites.Draw(_surround, area, source, Color.White);
+        }
     }
 
     /// <summary>The radii of a portrait's coloured ring's middle line and of its outer edge.</summary>
@@ -700,7 +729,7 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>Where the opponent's side ends and the player's begins, in design pixels.</summary>
-    private int SplitY() => (int)MathF.Round(_settings.DesignHeight * Layout.OpponentFraction);
+    private int SplitY() => (int)MathF.Round(DesignHeight * Layout.OpponentFraction);
 
     /// <summary>The round End Turn button, just after the strip of phases, on the line between the two sides.</summary>
     /// <returns>Where the button is, in design pixels.</returns>
@@ -1476,7 +1505,7 @@ internal sealed class GameBoardScene : IScene
     {
         BoardColors colors = _settings.Colors;
         BoardText text = _settings.Text;
-        var centre = new Vector2(_settings.DesignWidth / 2, _settings.DesignHeight / 2);
+        var centre = new Vector2(_settings.DesignWidth / 2, DesignHeight / 2);
 
         ResultStyle result = Style.Result;
         Fill(Visible(),
@@ -1679,15 +1708,36 @@ internal sealed class GameBoardScene : IScene
     private (float Scale, Vector2 Offset) Fit()
     {
         Viewport view = _device.Viewport;
-        return BoardGeometry.Fit(view.Width, view.Height, _settings.DesignWidth, _settings.DesignHeight);
+        return BoardGeometry.Fit(view.Width, view.Height, _settings.DesignWidth, DesignHeight);
     }
 
-    /// <summary>The area in design pixels that is drawn on: the board, with black bars around it in a window of another shape.</summary>
+    /// <summary>
+    /// How tall the board is in the window now, in design pixels: taller than the design height in a window taller than
+    /// 16:9, up to the greatest height in data. When it changes, the positions kept for the match are worked out again.
+    /// </summary>
+    private int DesignHeight
+    {
+        get
+        {
+            Viewport view = _device.Viewport;
+            int height = BoardGeometry.DesignHeightFor(view.Width, view.Height, _settings.DesignWidth,
+                _settings.DesignHeight, _settings.MaxDesignHeight);
+            if (height != _designHeight)
+            {
+                ForgetLayout();
+                _designHeight = height;
+            }
+
+            return _designHeight;
+        }
+    }
+
+    /// <summary>The area in design pixels that is drawn on: the board, with the surround round it in a window of another shape.</summary>
     /// <returns>The board's area.</returns>
     private Rectangle Visible()
     {
-        // The window around the board is black, so the board is all there is to draw on.
-        return new Rectangle(0, 0, _settings.DesignWidth, _settings.DesignHeight);
+        // The surround is drawn over, so the board is all there is to draw on.
+        return new Rectangle(0, 0, _settings.DesignWidth, DesignHeight);
     }
 
     /// <summary>Converts a window position to design pixels.</summary>

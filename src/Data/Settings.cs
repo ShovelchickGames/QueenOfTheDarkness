@@ -144,7 +144,9 @@ internal sealed record StudioIntroSettings(
 /// <param name="FramesPerSecond">The rate at which the frames were extracted.</param>
 /// <param name="Sound">The WAV soundtrack.</param>
 /// <param name="BarColor">The colour of the bars beside a picture that does not fill the window.</param>
-internal sealed record DungineSettings(string Frames, double FramesPerSecond, string Sound, Color BarColor);
+/// <param name="SmoothFromFrame">The zero-based frame where smooth scaling begins, if configured.</param>
+internal sealed record DungineSettings(
+    string Frames, double FramesPerSecond, string Sound, Color BarColor, int? SmoothFromFrame = null);
 
 /// <summary>AppData/Game/TitleScreen/TitleScreen.json</summary>
 /// <param name="BackgroundColor">The screen's colour.</param>
@@ -279,12 +281,14 @@ internal sealed record FontFile(string File, float? BaselineFraction = null, flo
 /// <param name="ManaFont">The font file for the Mana numbers, a regular weight.</param>
 /// <param name="CardFrames">The file naming the coloured card frames and where words go on them.</param>
 /// <param name="DesignWidth">The width the layout is made for.</param>
-/// <param name="DesignHeight">The height the layout is made for.</param>
+/// <param name="DesignHeight">The height the layout is made for: the board's least height, which is its 16:9 shape.</param>
+/// <param name="MaxDesignHeight">The greatest height the board grows to, in a window taller than 16:9 such as a full screen on a 16:10 display; past it the rest is the surround.</param>
 /// <param name="Colors">The board's colours.</param>
 /// <param name="Layout">Where things go.</param>
 /// <param name="Timing">How fast the computer plays.</param>
 /// <param name="Text">The words shown.</param>
 /// <param name="Style">Text sizes, borders and spacing.</param>
+/// <param name="SurroundImage">Optional picture, in AppData, drawn over the whole window behind the board, cut at its edges to fill it; the surround's colour is used without one.</param>
 internal sealed record BoardSettings(
     string Font,
     string CardFont,
@@ -292,11 +296,13 @@ internal sealed record BoardSettings(
     string CardFrames,
     int DesignWidth,
     int DesignHeight,
+    int MaxDesignHeight,
     BoardColors Colors,
     BoardLayout Layout,
     BoardTiming Timing,
     BoardText Text,
-    BoardStyle Style)
+    BoardStyle Style,
+    string? SurroundImage = null)
 {
     /// <summary>Checks the values the board divides by, and the sort order.</summary>
     /// <param name="file">The file named in the error.</param>
@@ -307,6 +313,8 @@ internal sealed record BoardSettings(
         SleepStyle sleep = Style.Sleep;
         if (DesignWidth <= 0 || DesignHeight <= 0)
             throw new InvalidDataException($"{file}: \"designWidth\" and \"designHeight\" must be above 0.");
+        if (MaxDesignHeight < DesignHeight)
+            throw new InvalidDataException($"{file}: \"maxDesignHeight\" must be at least \"designHeight\".");
         if (sleep.CycleSeconds <= 0 || sleep.FadeInSeconds <= 0 || sleep.FadeOutSeconds <= 0 || sleep.PopFraction <= 0)
         {
             throw new InvalidDataException(
@@ -731,7 +739,7 @@ internal sealed record ResultStyle(
 /// <param name="Overlay">The shade over a finished game.</param>
 /// <param name="OverlayText">Words on the shade.</param>
 /// <param name="Shadow">Under a card being dragged.</param>
-/// <param name="Bars">The bars round the board where the window is of another shape.</param>
+/// <param name="Bars">The surround: what shows round the board where the window is of another shape and no surround image is set.</param>
 /// <param name="ZoomGlow">The glow round an enlarged card.</param>
 internal sealed record BoardColors(
     Color Background,

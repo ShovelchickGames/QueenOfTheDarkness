@@ -24,6 +24,24 @@ internal static class BoardGeometry
         return (scale, new Vector2((viewWidth - designWidth * scale) / 2, (viewHeight - designHeight * scale) / 2));
     }
 
+    /// <summary>
+    /// The height of the board for a window: as tall as the window's shape asks for at the design width, never less than
+    /// the design height (the board is not squeezed) and never more than the greatest height (what is left is surround).
+    /// </summary>
+    /// <param name="viewWidth">The window's drawing width in pixels.</param>
+    /// <param name="viewHeight">The window's drawing height in pixels.</param>
+    /// <param name="designWidth">The board's design width.</param>
+    /// <param name="minHeight">The least design height.</param>
+    /// <param name="maxHeight">The greatest design height.</param>
+    /// <returns>The board's height in design pixels.</returns>
+    public static int DesignHeightFor(int viewWidth, int viewHeight, int designWidth, int minHeight, int maxHeight)
+    {
+        if (viewWidth <= 0 || viewHeight <= 0)
+            return minHeight;
+
+        return Math.Clamp((int)MathF.Round((float)viewHeight * designWidth / viewWidth), minHeight, maxHeight);
+    }
+
     /// <summary>Converts a window position to design pixels.</summary>
     /// <param name="window">A position in the window.</param>
     /// <param name="scale">Window pixels per design pixel.</param>
