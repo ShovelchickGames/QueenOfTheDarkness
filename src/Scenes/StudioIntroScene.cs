@@ -15,6 +15,7 @@ internal sealed class StudioIntroScene : IScene
     private readonly Func<IScene> _next;
     private readonly StudioIntroSettings _settings;
     private readonly ShovelchickIntro _intro;
+    private readonly UiFont _wordmarkFont;
     private readonly SpriteBatch _sprites;
     private readonly Texture2D _pixel;
     private TimeSpan _time;
@@ -28,8 +29,8 @@ internal sealed class StudioIntroScene : IScene
         _device = device;
         _next = next;
         _settings = data.Load<StudioIntroSettings>("Game/SGIntro/SGIntro.json");
-        _intro = new ShovelchickIntro(device,
-            data.LoadTexture(device, _settings.Ident.WordmarkImage), _settings.Ident);
+        _wordmarkFont = new UiFont(device, data, _settings.Ident.WordmarkFont);
+        _intro = new ShovelchickIntro(device, _wordmarkFont, _settings.Ident);
         _sprites = new SpriteBatch(device);
         _pixel = new Texture2D(device, 1, 1);
         _pixel.SetData([Color.White]);
@@ -70,6 +71,7 @@ internal sealed class StudioIntroScene : IScene
     public void Dispose()
     {
         _intro.Dispose();
+        _wordmarkFont.Dispose();
         _sprites.Dispose();
         _pixel.Dispose();
     }

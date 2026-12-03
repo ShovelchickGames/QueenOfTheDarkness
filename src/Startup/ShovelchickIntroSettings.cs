@@ -6,7 +6,9 @@ using Microsoft.Xna.Framework;
 namespace ShovelchickGames.Startup;
 
 /// <summary>What the studio ident shows and when. Sizes and positions are canvas pixels.</summary>
-/// <param name="WordmarkImage">The image of the studio name.</param>
+/// <param name="WordmarkText">The studio name.</param>
+/// <param name="WordmarkFont">The font settings file for the studio name.</param>
+/// <param name="WordmarkSize">The text size of the studio name.</param>
 /// <param name="WordmarkOffset">How far below the ground the name sits.</param>
 /// <param name="InkColor">The silhouette's colour.</param>
 /// <param name="BackgroundColor">The canvas colour.</param>
@@ -17,7 +19,9 @@ namespace ShovelchickGames.Startup;
 /// <param name="Timeline">When each part happens.</param>
 /// <param name="Outline">The body's shape, from the top down.</param>
 internal sealed record ShovelchickIntroSettings(
-    string WordmarkImage,
+    string WordmarkText,
+    string WordmarkFont,
+    float WordmarkSize,
     float WordmarkOffset,
     Color InkColor,
     Color BackgroundColor,

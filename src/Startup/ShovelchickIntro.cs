@@ -3,6 +3,7 @@
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using QueenOfTheDarkness;
 
 namespace ShovelchickGames.Startup;
 
@@ -34,7 +35,7 @@ internal sealed class ShovelchickIntro : IDisposable
 
     private readonly ShovelchickIntroSettings _settings;
     private readonly GraphicsDevice _device;
-    private readonly Texture2D _wordmark;
+    private readonly UiFont _wordmarkFont;
     private readonly RenderTarget2D _frame;
     private readonly SpriteBatch _sprites;
     private readonly BasicEffect _effect;
@@ -44,13 +45,13 @@ internal sealed class ShovelchickIntro : IDisposable
 
     /// <summary>Creates the drawing resources for the ident.</summary>
     /// <param name="device">The graphics device to draw with.</param>
-    /// <param name="wordmark">The studio name, owned by the caller.</param>
+    /// <param name="wordmarkFont">The font used for the studio name, owned by the caller.</param>
     /// <param name="settings">What the ident shows and when.</param>
-    public ShovelchickIntro(GraphicsDevice device, Texture2D wordmark, ShovelchickIntroSettings settings)
+    public ShovelchickIntro(GraphicsDevice device, UiFont wordmarkFont, ShovelchickIntroSettings settings)
     {
         _settings = settings;
         _device = device;
-        _wordmark = wordmark;
+        _wordmarkFont = wordmarkFont;
         _frame = new RenderTarget2D(device, Width, Height, false, SurfaceFormat.Color,
             DepthFormat.None, 4, RenderTargetUsage.DiscardContents);
         _sprites = new SpriteBatch(device);
@@ -90,8 +91,9 @@ internal sealed class ShovelchickIntro : IDisposable
             if (_time >= Impact)
             {
                 _sprites.Begin();
-                _sprites.Draw(_wordmark, new Vector2(Center, Ground + _settings.WordmarkOffset), null, Color.White, 0,
-                    new Vector2(_wordmark.Width / 2f, 0), 1, SpriteEffects.None, 0);
+                float size = _settings.WordmarkSize;
+                float middle = Ground + _settings.WordmarkOffset + size * _wordmarkFont.CapHeightFraction / 2;
+                _wordmarkFont.DrawMiddle(_sprites, _settings.WordmarkText, new Vector2(Center, middle), size, Ink);
                 _sprites.End();
             }
         }
@@ -129,10 +131,33 @@ internal sealed class ShovelchickIntro : IDisposable
         const float start = -66;
         float strideLength = (Center - start) / 8;
         const float brakingTime = .45f;
+        float turnStart = MathHelper.Lerp(WalkEnd, TurnEnd, .56f);
+        // Hold each pose across several screen frames. Restart the cadence at each action cue
+        // so the feet settle and the shovel lands on the same frames as their cues.
+        (float cue, float posesPerSecond) = _time switch
+        {
+            _ when _time >= Impact + Recovery => (Impact + Recovery, 8f),
+            _ when _time >= Impact => (Impact, 6f),
+            _ when _time >= LiftEnd => (LiftEnd, 7f),
+            _ when _time >= TurnEnd => (TurnEnd, 5f),
+            _ when _time >= turnStart => (turnStart, 10f),
+            _ when _time >= WalkEnd => (WalkEnd, 9f),
+            _ => (0f, 12f),
+        };
+        int frame = (int)MathF.Floor((_time - cue) * posesPerSecond);
+        if (_time < WalkEnd)
+        {
+            // Alternate two-, one- and three-tick holds for a staggered gait.
+            frame -= (frame % 6) switch { 1 or 4 => 1, 5 => 2, _ => 0 };
+        }
+        float poseTime = cue + frame / posesPerSecond;
+        float Progress(float from, float to) => MathHelper.Clamp((poseTime - from) / (to - from), 0, 1);
+        float Ease(float from, float to) => MathHelper.SmoothStep(0, 1, Progress(from, to));
+
         float braking = Progress(WalkEnd - brakingTime, WalkEnd);
         float distance = Progress(0, WalkEnd) + brakingTime / WalkEnd * braking * braking * (1 - braking);
         float steps = 8 * distance;
-        float turn = Ease(WalkEnd, TurnEnd);
+        float turn = Ease(turnStart, TurnEnd);
         float settle = Ease(WalkEnd - .32f, WalkEnd);
         float lift = Ease(TurnEnd, LiftEnd);
         float strike = MathF.Pow(Progress(LiftEnd, Impact), 2.1f);
@@ -141,18 +166,19 @@ internal sealed class ShovelchickIntro : IDisposable
         float x = start + steps * strideLength;
         float cadence = steps * MathF.PI;
         float moving = 1 - settle;
-        float bounce = (1 - MathF.Cos(2 * cadence - .45f)) * 2.6f * moving;
+        float bounce = (1 - MathF.Cos(2 * cadence - .45f)) * 4f * moving;
         float pelvis = MathF.Sin(cadence - .35f) * 3.5f * moving;
-        float sway = MathF.Sin(cadence - 1.1f) * 3 * moving;
+        float sway = (7 + 7 * MathF.Sin(cadence - 1.1f)) * moving;
         Vector2 body = new(x + pelvis - 17 * lift + 8 * brace, Ground - 16 - bounce + 17 * brace - 4 * lift);
         Vector2 At(float horizontal, float vertical) => body + new Vector2(horizontal, vertical);
 
-        (Vector2 Sole, float Pitch, float ToePivot) Foot(float offset, float walkStance, float frontStance, float liftShift)
+        (Vector2 Sole, float Pitch, float ToePivot) Foot(float offset, float walkStance, float frontStance,
+            float liftShift, bool dragging)
         {
             float cycle = steps * .5f + offset;
             float landing = MathF.Floor(cycle);
             float phase = cycle - landing;
-            const float toeOff = .59f;
+            float toeOff = dragging ? .72f : .57f;
             float swing = MathHelper.Clamp((phase - toeOff) / (1 - toeOff), 0, 1);
 
             float Contact(float step) => step >= 7
@@ -166,7 +192,7 @@ internal sealed class ShovelchickIntro : IDisposable
             // Lift quickly after toe-off, then lower the heel along a single smooth arc.
             float liftPhase = swing + .28f * swing * (1 - swing);
             float liftArc = MathF.Sin(MathF.PI * liftPhase);
-            float clearance = 18 * liftArc * liftArc;
+            float clearance = (dragging ? 5 : 23) * liftArc * liftArc;
             float heelRoll = MathHelper.SmoothStep(-.26f, 0, phase / .14f);
             const float rollStart = .43f;
             float toeRoll = MathHelper.SmoothStep(0, .43f, (phase - rollStart) / (toeOff - rollStart));
@@ -186,9 +212,9 @@ internal sealed class ShovelchickIntro : IDisposable
         float hipStride = 4 * moving * MathF.Cos(cadence - .28f);
         float hipHeight = -129 + 4 * moving;
         DrawLeg(At(-6 - 7 * turn - hipStride, hipHeight + hipRock),
-            Foot(.5f, -16, -24, -9), turn, brace, -1);
+            Foot(.5f, -16, -24, -9, dragging: true), turn, brace, -1);
         DrawLeg(At(5 + 8 * turn + hipStride, hipHeight - hipRock),
-            Foot(0, 16, 17, -6), turn, brace, 1);
+            Foot(0, 16, 17, -6, dragging: false), turn, brace, 1);
 
         const float gripDistance = 128;
         float carryTilt = MathHelper.Lerp(.68f, .74f, turn) + MathF.Sin(2 * cadence - .6f) * .025f * moving;
@@ -395,17 +421,6 @@ internal sealed class ShovelchickIntro : IDisposable
         return start + direction * along + new Vector2(-direction.Y, direction.X) * outward * side;
     }
 
-    /// <summary>Measures how far the current time is through an interval.</summary>
-    /// <param name="start">The interval's start, in seconds.</param>
-    /// <param name="end">The interval's end, in seconds.</param>
-    /// <returns>A value from 0 to 1.</returns>
-    private float Progress(float start, float end) => MathHelper.Clamp((_time - start) / (end - start), 0, 1);
-
-    /// <summary>As <see cref="Progress"/>, with a smooth start and finish.</summary>
-    /// <param name="start">The interval's start, in seconds.</param>
-    /// <param name="end">The interval's end, in seconds.</param>
-    /// <returns>A value from 0 to 1.</returns>
-    private float Ease(float start, float end) => MathHelper.SmoothStep(0, 1, Progress(start, end));
     /// <summary>Adds a straight line of even width.</summary>
     /// <param name="a">One end.</param>
     /// <param name="b">The other end.</param>

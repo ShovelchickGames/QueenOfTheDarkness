@@ -27,7 +27,6 @@ The folder is copied beside the executable on every build. Publishing zips it in
 | `Game/Input.json` | Keys and gamepad buttons for skip, quit, full screen (F11) and the yes (`confirm`) and no (`cancel`) answers to a question the game asks. A click also skips either intro. Quit (Esc) during a match asks whether to forfeit; on the title screen, quit or the window's Close button asks whether to exit. |
 | `Game/Dialog.json` | The questions the game asks, over a darkened screen: the words and button labels of each (`forfeit`, `exit`) and what yes does (`onConfirm`: `ExitGame` or `ReturnToTitle`), and the size, colours and place of the box and its two buttons, in design pixels of a 1280×720 screen scaled to the window. |
 | `Game/SGIntro/SGIntro.json` | Hold and fade after the intro, and its timing, colours and body outline. |
-| `Game/SGIntro/ShovelchickGames.png` | The studio name. |
 | `Dungine/Dungine-Intro.mp4` | Reusable Dungine engine splash video, the source of the frames and sound. Left out of `AppData.pak`, since the game does not play it. |
 | `Dungine/Dungine.json` | The startup splash's frame rate and playback files, extracted from the MP4, and the colour of the bars beside the picture. |
 | `Dungine/Dungine-Frames.zip`, `Dungine/Dungine-Sound.wav` | The splash’s PNG frames in playback order. The entrance uses one-bit dithering and color torch flames. The WAV is the original soundtrack. |

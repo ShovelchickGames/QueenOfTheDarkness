@@ -19,6 +19,7 @@ public class GameDataTests
         data.Load<InputSettings>("Game/Input.json");
         data.Load<FlowSettings>("Game/Flow.json").Validate("Game/Flow.json");
         StudioIntroSettings intro = data.Load<StudioIntroSettings>("Game/SGIntro/SGIntro.json");
+        FontFile introFont = data.Load<FontFile>(intro.Ident.WordmarkFont);
         DungineSettings dungine = data.Load<DungineSettings>("Dungine/Dungine.json");
         TitleSettings title = data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json");
         BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
@@ -29,7 +30,7 @@ public class GameDataTests
 
         string[] assets =
         [
-            intro.Ident.WordmarkImage,
+            introFont.File,
             dungine.Frames,
             dungine.Sound,
             .. title.WordImages,
