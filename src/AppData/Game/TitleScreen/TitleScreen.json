@@ -13,8 +13,8 @@
   "wordGapFraction": 0.2,
   "headerWordCount": 2,
   "headerTopFraction": 0.035,
-  "headerWidthFraction": 0.7,
-  "headerMaxHeightFraction": 0.27,
+  "headerWidthFraction": 0.39375,
+  "headerMaxHeightFraction": 0.151875,
   "headerTitleGapFraction": 0.025,
   "playButton": {
     "image": "Game/TitleScreen/PlayButton.png",

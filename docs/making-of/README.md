@@ -36,3 +36,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 018 | 2026-12-04 | [The deck](018-the-deck.md) | A pile of face-down cards beside the player's portrait; removed in 019. |
 | 019 | 2026-12-04 | [Drawn cards fly to the hand](019-drawn-cards-fly-to-the-hand.md) | The deck image is removed; a drawn card flies from the portrait to the hand (`style.drawFlight`). |
 | 020 | 2026-12-04 | [Tooltips](020-tooltips.md) | Hover tips on the mana, life, deck, discard and removed counters of both sides and on the phase icons (`text.tooltips`, `style.tooltip`). |
+| 021 | 2026-12-04 | [Smaller title header](021-smaller-title-header.md) | "VEIL / LOOM" on the title screen is 25% smaller (`headerWidthFraction`, `headerMaxHeightFraction`). |

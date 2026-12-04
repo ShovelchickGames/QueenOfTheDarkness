@@ -95,7 +95,8 @@ internal sealed class TitleScene : IScene
             float titleAreaHeight = Math.Max(0, view.Height - titleAreaTop);
             titleScale = Math.Min(view.Width * _settings.WidestWordWidthFraction / title.Max(word => word.Width),
                 titleAreaHeight * _settings.MaxHeightFraction / titleHeight);
-            titleTop = titleAreaTop + (titleAreaHeight - titleHeight * titleScale) / 2;
+            // Centred in the window, but never up into the header.
+            titleTop = Math.Max(titleAreaTop, (view.Height - titleHeight * titleScale) / 2);
         }
 
         PlayButtonSettings button = _settings.PlayButton;
