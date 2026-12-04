@@ -277,9 +277,11 @@ internal sealed class CardRenderer
         FrameLine cost = frame.Cost;
         if (compact)
         {
-            DrawCompactCostCircle(art, bounds, tint, ink);
+            DrawCompactCostCircle(art, bounds, tint, ink, CastableCostColor(card));
             Vector2 middle = CompactCostMiddle(bounds);
-            _cardFont.DrawMiddle(_sprites, $"{card.Cost}", middle, frame.Compact.CostSize * scale, ink);
+            // The digits sit in the middle of the circle, inside its outline and a buffer.
+            float inner = frame.Compact.CostRadius * scale - Math.Max(1, (int)MathF.Round(2 * scale)) - _frames.CostDisc.Buffer * scale;
+            _cardFont.DrawInkedIn(_sprites, $"{card.Cost}", middle, frame.Compact.CostSize * scale, ink, inner);
         }
         else
         {
@@ -291,12 +293,15 @@ internal sealed class CardRenderer
                 Vector2 at = new(bounds.X + cost.X * scale, bounds.Y + (cost.Y - cost.Size * costDisc.RiseFraction) * scale);
                 var disc = new Rectangle((int)MathF.Round(at.X - radius), (int)MathF.Round(at.Y - radius),
                     (int)MathF.Round(2 * radius), (int)MathF.Round(2 * radius));
-                Color fill = _costBlocked ? frame.BlockedCostColor : SampleFrame(art, _frames.Cost.X - _frames.Compact.CostCoverOffset, _frames.Cost.Y);
+                Color fill = _costBlocked ? frame.BlockedCostColor : CastableCostColor(card);
                 _rounded.Fill(_sprites, disc, disc.Width / 2, Multiply(fill, tint));
             }
 
-            _cardFont.DrawCentred(_sprites, $"{card.Cost}",
-                Top(cost.X, cost.Y, cost.Size) + new Vector2(0, cost.Size * scale * _frames.CostDisc.TextDropFraction), cost.Size * scale, ink);
+            // The digits sit in the middle of the disc, a buffer inside its outline.
+            FrameCostDisc circle = _frames.CostDisc;
+            Vector2 middle = new(bounds.X + cost.X * scale, bounds.Y + (cost.Y - cost.Size * circle.RiseFraction) * scale);
+            _cardFont.DrawInkedIn(_sprites, $"{card.Cost}", middle, cost.Size * scale, ink,
+                cost.Size * circle.RadiusFraction * scale - circle.Buffer * scale);
         }
 
         // A full card shows its set's icon at the right of the type bar; the card in hand has no room for it.
@@ -474,7 +479,8 @@ internal sealed class CardRenderer
     /// <param name="bounds">Where the card goes.</param>
     /// <param name="tint">The tint for the whole card.</param>
     /// <param name="ink">The colour of the ring.</param>
-    private void DrawCompactCostCircle(Texture2D art, Rectangle bounds, Color tint, Color ink)
+    /// <param name="castable">The circle's fill for a card that can be cast.</param>
+    private void DrawCompactCostCircle(Texture2D art, Rectangle bounds, Color tint, Color ink, Color castable)
     {
         CardFrameSettings frame = _frames;
         FrameCompact compact = frame.Compact;
@@ -493,11 +499,16 @@ internal sealed class CardRenderer
         Vector2 middle = CompactCostMiddle(bounds);
         var ring = new Rectangle((int)MathF.Round(middle.X - r), (int)MathF.Round(middle.Y - r),
             (int)MathF.Round(2 * r), (int)MathF.Round(2 * r));
-        if (_costBlocked)
-            _rounded.Fill(_sprites, ring, ring.Width / 2, Multiply(frame.BlockedCostColor, tint));
+        // Black when the card cannot be cast; otherwise the card's colour, which is the header's plain colour.
+        _rounded.Fill(_sprites, ring, ring.Width / 2, Multiply(_costBlocked ? frame.BlockedCostColor : castable, tint));
 
         _rounded.Outline(_sprites, ring, ring.Width / 2, Math.Max(1, (int)MathF.Round(2 * scale)), ink);
     }
+
+    /// <summary>The fill of the cost circle of a card that can be cast: the card's colour, from the frame data.</summary>
+    /// <param name="card">The card.</param>
+    private Color CastableCostColor(CardDefinition card) =>
+        card.Color is { } named && _frames.CostColors.TryGetValue(named, out Color fill) ? fill : _frames.TextColor;
 
     /// <summary>Multiplies one colour by another, as a sprite tint does.</summary>
     private static Color Multiply(Color color, Color tint) => new(

@@ -79,14 +79,16 @@ internal sealed class GameBoardScene : IScene
     // The card enlarged by a right click, with its defense, until it is clicked.
     private (CardDefinition Card, int Defense)? _zoom;
     private RenderTarget2D[]? _handPictures;
-    private (float Left, float Right)? _phaseBox;
+    private readonly Texture2D? _phaseIcons;
+    private readonly Rectangle[] _phaseIconSources = [];
+    private readonly float _widestPhaseIcon;
     private readonly LifeChangeTracker _lifeChanges;
     private readonly SleepIcons _sleep;
     private TimeSpan _wait;
     // How long the stack has waited, and where on screen each interrupt on it came from.
     private TimeSpan _stackWait;
     private readonly List<Point> _stackFrom = [];
-    // Seconds since the board opened, for the light round the End Turn button.
+    // Seconds since the board opened, for timed board effects.
     private float _clock;
 
     /// <summary>Loads the board and starts a new game.</summary>
@@ -99,6 +101,38 @@ internal sealed class GameBoardScene : IScene
         _data = data;
         _random = random ?? Random.Shared;
         _settings = data.Load<BoardSettings>("GameBoard/GameBoard.json").Validate("GameBoard/GameBoard.json");
+        if (_settings.Style.Phases.IconAtlas is { } iconAtlas)
+        {
+            _phaseIcons = data.LoadTexture(device, iconAtlas);
+            if (_phaseIcons.Width != _phaseIcons.Height * _settings.Text.Phases.Length)
+                throw new InvalidDataException($"{iconAtlas} must contain one square tile per turn phase.");
+            int tileSize = _phaseIcons.Height;
+            var pixels = new Color[_phaseIcons.Width * tileSize];
+            _phaseIcons.GetData(pixels);
+            _phaseIconSources = new Rectangle[_settings.Text.Phases.Length];
+            for (int i = 0; i < _phaseIconSources.Length; i++)
+            {
+                int start = i * tileSize;
+                int left = start + tileSize, top = tileSize, right = start - 1, bottom = -1;
+                for (int y = 0; y < tileSize; y++)
+                {
+                    for (int x = start; x < start + tileSize; x++)
+                    {
+                        if (pixels[y * _phaseIcons.Width + x].A == 0)
+                            continue;
+                        left = Math.Min(left, x);
+                        top = Math.Min(top, y);
+                        right = Math.Max(right, x);
+                        bottom = Math.Max(bottom, y);
+                    }
+                }
+                if (bottom < 0)
+                    throw new InvalidDataException($"{iconAtlas} phase icon {i + 1} is empty.");
+                var source = new Rectangle(left, top, right - left + 1, bottom - top + 1);
+                _phaseIconSources[i] = source;
+                _widestPhaseIcon = Math.Max(_widestPhaseIcon, (float)source.Width / source.Height);
+            }
+        }
         _font = new UiFont(device, data, _settings.Font);
         _cardFont = new UiFont(device, data, _settings.CardFont);
         _manaFont = new UiFont(device, data, _settings.ManaFont);
@@ -158,7 +192,6 @@ internal sealed class GameBoardScene : IScene
         _attack = null;
         _spell = null;
         _wait = TimeSpan.Zero;
-        _phaseBox = null;
     }
 
     /// <summary>
@@ -216,7 +249,6 @@ internal sealed class GameBoardScene : IScene
 
         _sleep.Fades.Advance(_match, (float)elapsed.TotalSeconds);
         RaiseHand((float)elapsed.TotalSeconds);
-        MovePhaseBox((float)elapsed.TotalSeconds);
         _afloat = _dragged is null ? 0 : _afloat + (float)elapsed.TotalSeconds;
         _clock += (float)elapsed.TotalSeconds;
         _lifeChanges.Note(side => _match[side].Life, _clock);
@@ -634,7 +666,14 @@ internal sealed class GameBoardScene : IScene
         DrawSlots(Side.Opponent);
         DrawSlots(Side.Player);
         DrawHand();
-        _sleep.Draw((side, slot) => SlotBounds(side, slot).Center.ToVector2());
+        // The sleep animation is centred in the card's text box.
+        _sleep.Draw((side, slot) =>
+        {
+            Rectangle card = SlotBounds(side, slot);
+            FrameArea box = _frames.RulesBox;
+            float unit = card.Width / _frames.Width;
+            return new Vector2(card.X + (box.Left + box.Right) / 2 * unit, card.Y + (box.Top + box.Bottom) / 2 * unit);
+        });
 
         DrawPhases();
         DrawEndTurn();
@@ -772,7 +811,7 @@ internal sealed class GameBoardScene : IScene
         return Math.Max(outerRadius, pictureRadius + _manaFont.CapHeightFraction * textSize + 2 * verticalPadding);
     }
 
-    /// <summary>The round End Turn button, just after the strip of phases, on the line between the two sides.</summary>
+    /// <summary>The End Turn button, just after the strip of phases, on the line between the two sides.</summary>
     /// <returns>Where the button is, in design pixels.</returns>
     private Rectangle EndTurnBox()
     {
@@ -995,6 +1034,16 @@ internal sealed class GameBoardScene : IScene
             : frame.Center.Y + below + panel.GapBelowPortrait + capHeight / 2f;
         _font.DrawMiddle(_sprites, character.Name, new Vector2(centreX, nameY), panel.NameTextSize, colors.Text,
             Layout.SidePanelWidth);
+
+        // The player's title, if it has one, goes under the name in a smaller size.
+        if (!top && !string.IsNullOrWhiteSpace(character.Title))
+        {
+            float titleSize = panel.NameTextSize * panel.TitleScale;
+            float titleY = nameY + capHeight / 2f + panel.TitleGap + _manaFont.CapHeightFraction * titleSize / 2f;
+            // In the regular-weight font, so the title is not bold like the name.
+            _manaFont.DrawMiddle(_sprites, character.Title, new Vector2(centreX, titleY), titleSize, colors.Text,
+                Layout.SidePanelWidth);
+        }
     }
 
     /// <summary>The game's turn state a listed phase is lit during, if it has one.</summary>
@@ -1011,40 +1060,45 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>
-    /// Draws the turn's phases side by side along the line between the two sides, centred across the slots, with a
-    /// separator between neighbours and the current one lit and inside a box that slides to the next phase.
+    /// Draws the turn's phases across the board divider, with the current phase highlighted in gold.
     /// </summary>
     private void DrawPhases()
     {
         TurnPhaseStyle style = Style.Phases;
         BoardColors colors = _settings.Colors;
         (float left, _) = PhaseStrip();
-        string separator = _settings.Text.PhaseSeparator;
-        float separatorWidth = _font.Width(separator, style.TextSize);
+        float separatorScale = (float)PhaseSeparatorWidth / _arrowImage.Height;
+        var separatorOrigin = new Vector2(_arrowImage.Width / 2f, _arrowImage.Height / 2f);
         (string Words, TurnPhase? Phase)[] phases = PhaseNames();
+        int middleY = SplitY();
+        int iconHeight = PhaseIconHeight();
         for (int i = 0; i < phases.Length; i++)
         {
             (string words, TurnPhase? phase) = phases[i];
-            float width = _font.Width(words, style.TextSize);
-            Color color = phase is not null && _match.Phase == phase ? colors.Glow : colors.Text * style.InactiveOpacityFraction;
-            _font.DrawMiddle(_sprites, words, new Vector2(left + width / 2, SplitY()), style.TextSize, color);
+            float width = PhaseWidth(words);
+            float centerX = left + width / 2;
+            bool active = phase is not null && _match.Phase == phase;
+            Color color = active ? colors.Glow : colors.Text * style.InactiveOpacityFraction;
+            if (_phaseIcons is { } icons && iconHeight > 0)
+            {
+                Rectangle source = _phaseIconSources[i];
+                int iconWidth = Math.Max(1, (int)MathF.Round(iconHeight * (float)source.Width / source.Height));
+                var destination = new Rectangle((int)MathF.Round(centerX - iconWidth / 2f),
+                    middleY - iconHeight / 2, iconWidth, iconHeight);
+                _sprites.Draw(icons, destination, source, color);
+            }
+            else if (_phaseIcons is null)
+            {
+                _font.DrawMiddle(_sprites, words, new Vector2(centerX, middleY), style.TextSize, color);
+            }
             left += width;
             if (i < phases.Length - 1)
             {
-                _font.DrawMiddle(_sprites, separator,
-                    new Vector2(left + style.Gap + separatorWidth / 2, SplitY()), style.TextSize,
-                    colors.Text * style.InactiveOpacityFraction);
-                left += 2 * style.Gap + separatorWidth;
+                _sprites.Draw(_arrowImage, new Vector2(left + style.Gap + PhaseSeparatorWidth / 2f, middleY),
+                    null, colors.Text * style.InactiveOpacityFraction, -MathHelper.PiOver2, separatorOrigin,
+                    separatorScale, SpriteEffects.None, 0);
+                left += PhaseSpacing();
             }
-        }
-
-        if (_phaseBox is { } box)
-        {
-            float cap = _font.CapHeightFraction * style.TextSize;
-            int height = (int)MathF.Round(cap + 2 * style.BoxVerticalPadding);
-            var area = new Rectangle((int)MathF.Round(box.Left - style.BoxPadding), SplitY() - height / 2,
-                (int)MathF.Round(box.Right - box.Left + 2 * style.BoxPadding), height);
-            _rounded.Outline(_sprites, area, style.BoxCorner, style.BoxWidth, colors.Glow);
         }
 
         // The player asked to discard, above their hand.
@@ -1058,39 +1112,24 @@ internal sealed class GameBoardScene : IScene
         }
     }
 
-    /// <summary>Moves the box round the current phase's name a step towards where it should be.</summary>
-    /// <param name="seconds">The time since the last step.</param>
-    private void MovePhaseBox(float seconds)
-    {
-        TurnPhaseStyle style = Style.Phases;
-        (string Words, TurnPhase? Phase)[] phases = PhaseNames();
-        int current = Array.FindIndex(phases, phase => phase.Phase is not null && phase.Phase == _match.Phase);
-        if (current < 0)
-            return;
-
-        // Where the current name is: after the names, and the separators, before it.
-        (float start, _) = PhaseStrip();
-        float separator = 2 * style.Gap + _font.Width(_settings.Text.PhaseSeparator, style.TextSize);
-        for (int i = 0; i < current; i++)
-            start += _font.Width(phases[i].Words, style.TextSize) + separator;
-        float end = start + _font.Width(phases[current].Words, style.TextSize);
-
-        if (_phaseBox is not { } box)
-        {
-            _phaseBox = (start, end);
-            return;
-        }
-
-        // Each edge closes on its target, so the box eases in and out and stretches a little as it goes.
-        float step = 1 - MathF.Exp(-4f * seconds / Math.Max(style.BoxSeconds, 0.001f));
-        float left = box.Left + (start - box.Left) * step;
-        float right = box.Right + (end - box.Right) * step;
-        _phaseBox = (MathF.Abs(start - left) < 0.05f ? start : left, MathF.Abs(end - right) < 0.05f ? end : right);
-    }
-
     /// <summary>The phases to show, each with the game's turn state it is lit during, if it has one.</summary>
     private (string Words, TurnPhase? Phase)[] PhaseNames() => _phaseNames ??= [.. _settings.Text.Phases.Select(
         name => (name.Label, StateOf(name)))];
+
+    private const int PhaseSlotClearance = 10;
+
+    private int PhaseIconHeight()
+    {
+        int halfHeight = Math.Max(0, PlayerSlotsTop() - SplitY() - PhaseSlotClearance);
+        return 2 * (int)MathF.Round(halfHeight * .75f);
+    }
+
+    private float PhaseWidth(string words) =>
+        _phaseIcons is null ? _font.Width(words, Style.Phases.TextSize) : MathF.Ceiling(PhaseIconHeight() * _widestPhaseIcon);
+
+    private const int PhaseSeparatorWidth = 9;
+
+    private float PhaseSpacing() => 2 * Style.Phases.Gap + PhaseSeparatorWidth;
 
     /// <summary>Where the strip of phases starts, centred across the slots, and how long it is.</summary>
     /// <returns>The left edge and the length in design pixels.</returns>
@@ -1098,10 +1137,9 @@ internal sealed class GameBoardScene : IScene
 
     private (float Left, float Total) ComputePhaseStrip()
     {
-        TurnPhaseStyle style = Style.Phases;
         (string Words, TurnPhase? Phase)[] phases = PhaseNames();
-        float separator = 2 * style.Gap + _font.Width(_settings.Text.PhaseSeparator, style.TextSize);
-        float total = phases.Sum(phase => _font.Width(phase.Words, style.TextSize)) + separator * (phases.Length - 1);
+        float separator = PhaseSpacing();
+        float total = phases.Sum(phase => PhaseWidth(phase.Words)) + separator * (phases.Length - 1);
         int slots = _match.Rules.BoardSlots;
         float middle = SlotsLeft() + (slots * Layout.SlotWidth + (slots - 1) * Layout.SlotGap) / 2f;
         return (middle - total / 2, total);
@@ -1272,7 +1310,10 @@ internal sealed class GameBoardScene : IScene
             _settings.Colors.Shadow * Layout.ZoomDimFraction);
         Rectangle bounds = ZoomBounds();
         Glow(bounds, Style.Corners.Card, _settings.Colors.ZoomGlow);
-        _cards.Draw(bounds, zoom.Card, zoom.Defense, _settings.Colors.Card.Face, look: CardLook.Large);
+        // A card from the hand that cannot be cast has a black cost circle here too.
+        int inHand = _match[Side.Player].Hand.ToList().IndexOf(zoom.Card);
+        CardLook look = inHand >= 0 && !CanDrag(inHand) ? CardLook.Large | CardLook.CostBlocked : CardLook.Large;
+        _cards.Draw(bounds, zoom.Card, zoom.Defense, _settings.Colors.Card.Face, look: look);
     }
 
     /// <summary>Draws one card of the player's hand.</summary>
@@ -1473,14 +1514,10 @@ internal sealed class GameBoardScene : IScene
         return GameData.CreateMipped(device, width, height, pixels);
     }
 
-    /// <summary>Checks whether a point is on the round End Turn button.</summary>
+    /// <summary>Checks whether a point is inside the End Turn button.</summary>
     /// <param name="point">The point, in design pixels.</param>
-    /// <returns>True if the point is inside the circle.</returns>
-    private bool OverEndTurn(Point point)
-    {
-        Rectangle box = EndTurnBox();
-        return Vector2.Distance(point.ToVector2(), box.Center.ToVector2()) <= box.Width / 2f;
-    }
+    /// <returns>True if the point is inside the rectangle.</returns>
+    private bool OverEndTurn(Point point) => EndTurnBox().Contains(point);
 
     /// <summary>Draws the sort direction arrow and the name of the sort.</summary>
     private void DrawSortButtons()
@@ -1503,10 +1540,7 @@ internal sealed class GameBoardScene : IScene
             box.TextSize, colors.Text);
     }
 
-    /// <summary>
-    /// Draws the round End Turn button. It is dimmed unless the player has nothing left to cast, and a light
-    /// goes round it whenever the turn can be ended.
-    /// </summary>
+    /// <summary>Draws End Turn with a light that travels around the border when the turn can end.</summary>
     private void DrawEndTurn()
     {
         BoardColors colors = _settings.Colors;
@@ -1515,30 +1549,58 @@ internal sealed class GameBoardScene : IScene
         bool canEnd = CanEndTurn;
         float strength = canEnd && !HasMoves ? 1 : style.DimmedOpacityFraction;
 
-        _rounded.Fill(_sprites, box, box.Width / 2, colors.Button * strength);
-        _rounded.Outline(_sprites, box, box.Width / 2, style.BorderWidth, colors.ButtonText * strength);
-        string[] lines = _settings.Text.EndTurn.Split('\n');
-        float top = box.Center.Y - (lines.Length - 1) * style.LineHeight / 2f;
-        for (int i = 0; i < lines.Length; i++)
-        {
-            Text(lines[i], new Vector2(box.Center.X, top + i * style.LineHeight), style.TextSize,
-                colors.ButtonText * strength, box.Width - 2 * style.BorderWidth);
-        }
+        int radius = Math.Clamp(Math.Max(style.CornerRadius, style.BorderWidth), 0, Math.Min(box.Width, box.Height) / 2);
+        _rounded.Fill(_sprites, box, radius, colors.Button * strength);
+        _rounded.Outline(_sprites, box, radius, style.BorderWidth, colors.ButtonText * strength);
+        Text(_settings.Text.EndTurn, box.Center.ToVector2(), style.TextSize,
+            colors.ButtonText * strength, box.Width - 2 * (style.BorderWidth + 4));
 
         if (!canEnd)
             return;
 
-        // On the circle itself: the middle of its line, plus any gap the file asks for.
-        float radius = box.Width / 2f - style.BorderWidth / 2f + style.LightGap;
-        float head = _clock / Math.Max(style.LightSeconds, 0.001f) * MathHelper.TwoPi;
-        for (int i = 0; i < style.LightSegments; i++)
+        const int segments = 18;
+        const float secondsPerLap = 2.2f;
+        float head = _clock / secondsPerLap;
+        for (int i = 0; i < segments; i++)
         {
-            float angle = head - MathHelper.ToRadians(i * style.LightStepDegrees);
-            Vector2 at = box.Center.ToVector2() + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
-            float fade = 1 - i / (float)style.LightSegments;
-            _sprites.Draw(_pixel, at, null, colors.Glow * fade, 0, new Vector2(0.5f), style.LightSize * (0.4f + 0.6f * fade),
+            float lap = head - i / 60f;
+            Vector2 point = EndTurnBorderPoint(box, radius, style.BorderWidth, lap - MathF.Floor(lap));
+            float fade = 1 - i / (float)segments;
+            _sprites.Draw(_pixel, point, null, colors.Glow * fade, 0, new Vector2(.5f), 2 + 3 * fade,
                 SpriteEffects.None, 0);
         }
+    }
+
+    /// <summary>Finds a point along the centre of the rounded button's border, by fraction of the perimeter.</summary>
+    private static Vector2 EndTurnBorderPoint(Rectangle box, int radius, int borderWidth, float lap)
+    {
+        float inset = borderWidth / 2f;
+        float arcRadius = radius - inset;
+        float across = box.Width - 2 * radius;
+        float down = box.Height - 2 * radius;
+        float arc = arcRadius * MathHelper.PiOver2;
+        float half = across + down + 2 * arc;
+        bool secondHalf = lap >= .5f;
+        float distance = (2 * lap - (secondHalf ? 1 : 0)) * half;
+
+        Vector2 point;
+        if (distance < across)
+            point = new Vector2(radius + distance, inset);
+        else if ((distance -= across) < arc)
+        {
+            float angle = distance / arcRadius - MathHelper.PiOver2;
+            point = new Vector2(box.Width - radius, radius) + arcRadius * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+        }
+        else if ((distance -= arc) < down)
+            point = new Vector2(box.Width - inset, radius + distance);
+        else
+        {
+            float angle = (distance - down) / arcRadius;
+            point = new Vector2(box.Width - radius, box.Height - radius)
+                + arcRadius * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+        }
+
+        return box.Location.ToVector2() + (secondHalf ? box.Size.ToVector2() - point : point);
     }
 
     /// <summary>Draws the end of game overlay and its button.</summary>
@@ -1595,18 +1657,8 @@ internal sealed class GameBoardScene : IScene
     /// <summary>The height of a card in hand, in the proportions of a slot.</summary>
     private int HandCardHeight => BoardGeometry.HandCardHeight(Layout, HandCardWidth);
 
-    /// <summary>The top of the opponent's slots, which are centred on its portrait.</summary>
+    /// <summary>The top of the opponent's slots: as far above the dividing line as the player's are below it.</summary>
     private int OpponentSlotsTop() => _opponentSlotsTop ??= 2 * SplitY() - PlayerSlotsTop() - Layout.SlotHeight;
-
-    /// <summary>Where the middle of a portrait's life band is, down the window: the band lies under the picture's edge.</summary>
-    /// <param name="side">The side the portrait is on.</param>
-    private float LifeBandCentreY(Side side)
-    {
-        (float ringRadius, _) = RingRadii(side);
-        LifeBadge badge = Style.LifeBadge;
-        float thickness = _manaFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
-        return PortraitCentreY(side) + ringRadius - Style.PortraitRing.Width / 2f + thickness / 2f;
-    }
 
     /// <summary>The top of the player's slots: as low as leaves the hand its clearance.</summary>
     private int PlayerSlotsTop() => _playerSlotsTop ??= BoardGeometry.PlayerSlotsTop(

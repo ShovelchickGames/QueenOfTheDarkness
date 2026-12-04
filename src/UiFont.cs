@@ -175,6 +175,25 @@ internal sealed unsafe class UiFont : IDisposable
     }
 
     /// <summary>
+    /// Draws one line like <see cref="DrawInked"/>, shrunk if needed so that its ink, corner to corner, fits in a circle.
+    /// </summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="centre">The point the ink is centred on, and the circle's middle.</param>
+    /// <param name="size">The text size.</param>
+    /// <param name="color">The text colour.</param>
+    /// <param name="radius">The radius of the circle the ink must fit in.</param>
+    public void DrawInkedIn(SpriteBatch sprites, string text, Vector2 centre, float size, Color color, float radius)
+    {
+        (float left, float right, float bottom, float top) = InkBox(text);
+        float halfDiagonal = 0.5f * MathF.Sqrt((right - left) * (right - left) + (top - bottom) * (top - bottom));
+        if (halfDiagonal * size > radius && halfDiagonal > 0)
+            size = radius / halfDiagonal;
+
+        DrawInked(sprites, text, centre, size, color);
+    }
+
+    /// <summary>
     /// The ink of a line at size one, in ems: the left and right edges from where the line starts, and the
     /// bottom and top above the baseline.
     /// </summary>

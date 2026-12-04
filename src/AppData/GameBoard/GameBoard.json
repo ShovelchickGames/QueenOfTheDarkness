@@ -61,7 +61,7 @@
     "sidePanelWidth": 220,
     "portraitSize": 212,
     "opponentPortraitFraction": 0.846,
-    "endTurnButton": { "width": 63, "height": 63 },
+    "endTurnButton": { "width": 100, "height": 32 },
     "handSortButton": { "height": 18, "offsetX": 6, "bottomMargin": 8, "gap": 2, "textSize": 12, "padding": 4, "triangleSize": 10, "order": [ "Name", "Color", "Cost", "Type", "Attack", "Defense", "Rarity" ] },
     "playAgainButton": { "x": 540, "y": 420, "width": 200, "height": 60 }
   },
@@ -72,7 +72,9 @@
       "cornerMargin": 14,
       "topMargin": 0,
       "gapBelowPortrait": 20,
-      "nameInset": 10
+      "nameInset": 10,
+      "titleScale": 0.625,
+      "titleGap": 11
     },
     "borders": {
       "card": 1,
@@ -131,17 +133,7 @@
     },
     "button": { "textSize": 24, "textMargin": 8 },
     "stack": { "cardWidth": 110, "cardHeight": 154, "step": 50 },
-    "endTurn": {
-      "textSize": 15,
-      "lineHeight": 17,
-      "borderWidth": 3,
-      "dimmedOpacityFraction": 0.4,
-      "lightSeconds": 2.2,
-      "lightSegments": 18,
-      "lightStepDegrees": 6,
-      "lightSize": 5,
-      "lightGap": 0
-    },
+    "endTurn": { "textSize": 15, "borderWidth": 1, "dimmedOpacityFraction": 0.4 },
     "float": {
       "liftSeconds": 0.15,
       "scale": 1.08,
@@ -152,7 +144,7 @@
       "shadowSpread": 10,
       "shadowOpacityFraction": 0.6
     },
-    "phases": { "textSize": 18, "gap": 12, "inactiveOpacityFraction": 0.4, "promptTextSize": 20, "boxPadding": 9, "boxVerticalPadding": 7, "boxCorner": 5, "boxWidth": 2, "boxSeconds": 0.35 },
+    "phases": { "textSize": 18, "gap": 12, "inactiveOpacityFraction": 0.65, "promptTextSize": 20, "iconAtlas": "GameBoard/PhaseIcons.png" },
     "lifeChange": { "fadeInSeconds": 0.5, "holdSeconds": 2, "fadeOutSeconds": 0.5, "textSize": 22, "gap": 8, "lossColor": "#E5484D", "gainColor": "#3DAE5C", "flashSeconds": 0.3, "minFlashSeconds": 0.2, "maxFlashSeconds": 3 },
     "result": { "overlayOpacityFraction": 0.75, "titleTextSize": 72, "titleRise": 80, "reasonTextSize": 24 },
     "glow": { "size": 9, "opacityFraction": 0.55, "lineWidth": 1 },
@@ -190,7 +182,7 @@
     "deck": "{value}",
     "discard": "{value}",
     "destroyed": "{value}",
-    "endTurn": "END\nTURN",
+    "endTurn": "END TURN",
     "lifeLoss": "-{amount}",
     "lifeGain": "+{amount}",
     "ellipsis": "...",
@@ -204,7 +196,6 @@
       { "label": "CLEANUP", "during": null },
       { "label": "END", "during": "End" }
     ],
-    "phaseSeparator": ">",
     "discardPrompt": "Discard {count}",
     "playAgain": "Play Again",
     "nextBattle": "Next Battle",

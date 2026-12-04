@@ -54,8 +54,8 @@ internal sealed class SleepIcons(GraphicsDevice device, GameData data, SpriteBat
     /// <summary>Which creatures are asleep, and how far their icons have faded in.</summary>
     public SleepFades Fades { get; } = new(style);
 
-    /// <summary>Draws the sleep animation in the middle of each creature that has one showing.</summary>
-    /// <param name="middle">Where the middle of a slot is, in design pixels.</param>
+    /// <summary>Draws the sleep animation on each creature that has one showing.</summary>
+    /// <param name="middle">Where the animation is centred on a slot's card, in design pixels.</param>
     public void Draw(Func<Side, int, Vector2> middle)
     {
         foreach ((Side side, int slot, float level, float age) in Fades.Showing)

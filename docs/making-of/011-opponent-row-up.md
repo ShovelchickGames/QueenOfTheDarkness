@@ -4,7 +4,7 @@
 # 011: The opponent's row of slots moves up to the life counter's middle
 
 - **Date:** 2026-12-04
-- **Status:** Done in code and tests; not yet checked on screen
+- **Status:** Superseded by chapter 012 (the row now mirrors the player's around the divider)
 - **Area:** rendering
 
 ## The goal

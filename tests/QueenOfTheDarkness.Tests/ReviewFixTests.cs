@@ -30,6 +30,7 @@ public class ReviewFixTests
 
         CardFrameSettings frames = data.Load<CardFrameSettings>("Card/Frames.json");
         Assert.All(frames.Frames.Keys, color => Assert.True(frames.GlowColors.ContainsKey(color), color));
+        Assert.All(frames.Frames.Keys, color => Assert.True(frames.CostColors.ContainsKey(color), color));
         Assert.True(frames.Notch.Right > frames.Notch.Left && frames.Notch.Bottom > frames.Notch.Top);
     }
 

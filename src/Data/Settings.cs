@@ -365,7 +365,7 @@ internal sealed record FloatStyle(
 /// <param name="Glow">The size and strength of a glow.</param>
 /// <param name="Sleep">The animation over a sleeping creature.</param>
 /// <param name="Float">How a dragged card floats.</param>
-/// <param name="EndTurn">The round End Turn button and its light.</param>
+/// <param name="EndTurn">The End Turn button.</param>
 /// <param name="Stack">The interrupts waiting to resolve.</param>
 /// <param name="Phases">The turn phases shown between the two sides.</param>
 /// <param name="LifeChange">What shows when a side's life changes: the amount beside the life band and the band's flashes.</param>
@@ -419,13 +419,9 @@ internal sealed record TurnPhaseName(string Label, string? During);
 /// <param name="Gap">The space between a name and the separator beside it, in design pixels.</param>
 /// <param name="InactiveOpacityFraction">How strong the names of the phases that are not current are.</param>
 /// <param name="PromptTextSize">The size of the words asking the player to discard, above their hand.</param>
-/// <param name="BoxPadding">The space between the current phase's name and its outline box, sideways, in design pixels.</param>
-/// <param name="BoxVerticalPadding">The space between the name's cap height and the box above and below it.</param>
-/// <param name="BoxCorner">The radius of the box's corners.</param>
-/// <param name="BoxWidth">The thickness of the box's line.</param>
-/// <param name="BoxSeconds">About how long the box takes to move to the next phase.</param>
+/// <param name="IconAtlas">Optional horizontal strip of square icons in phase order.</param>
 internal sealed record TurnPhaseStyle(int TextSize, int Gap, float InactiveOpacityFraction, int PromptTextSize,
-    int BoxPadding, int BoxVerticalPadding, int BoxCorner, int BoxWidth, float BoxSeconds);
+    string? IconAtlas = null);
 
 /// <summary>A soft light around a card or slot.</summary>
 /// <param name="Size">How far it spreads, in design pixels.</param>
@@ -586,13 +582,17 @@ internal sealed record SparkStyle(
 /// <param name="TopMargin">The space between the window's top edge and the opponent's name, which sits above its portrait, in place of the corner margin.</param>
 /// <param name="GapBelowPortrait">From the bottom of the life badge to the centre of the name under it.</param>
 /// <param name="NameInset">The extra space, in design pixels, between the window's top or bottom and each side's name, on top of the corner margin; the portrait moves with its name.</param>
+/// <param name="TitleScale">The size of the player's title, shown under the name, as a fraction of the name's size.</param>
+/// <param name="TitleGap">The space, in design pixels, between the bottom of the name and the top of the title.</param>
 internal sealed record PanelStyle(
     int NameTextSize,
     int LineHeight,
     int CornerMargin,
     int TopMargin,
     int GapBelowPortrait,
-    int NameInset);
+    int NameInset,
+    float TitleScale,
+    int TitleGap);
 
 /// <summary>Border thicknesses.</summary>
 /// <param name="Card">A card.</param>
@@ -704,19 +704,12 @@ internal sealed record ButtonStyle(int TextSize, int TextMargin);
 /// <param name="Step">How far each card is from the one under it.</param>
 internal sealed record StackStyle(int CardWidth, int CardHeight, int Step);
 
-/// <summary>The round End Turn button.</summary>
-/// <param name="TextSize">The size of the two lines of words.</param>
-/// <param name="LineHeight">The distance between the two lines.</param>
-/// <param name="BorderWidth">The thickness of the circle's line.</param>
+/// <summary>The End Turn button.</summary>
+/// <param name="TextSize">The label's text size.</param>
+/// <param name="BorderWidth">The border thickness in design pixels.</param>
 /// <param name="DimmedOpacityFraction">How strongly the button shows when it is dimmed.</param>
-/// <param name="LightSeconds">How long the light takes to go once round.</param>
-/// <param name="LightSegments">How many pieces make up the light and its tail.</param>
-/// <param name="LightStepDegrees">The angle between pieces.</param>
-/// <param name="LightSize">The size of a piece.</param>
-/// <param name="LightGap">The space between the circle and the light.</param>
-internal sealed record EndTurnStyle(
-    int TextSize, int LineHeight, int BorderWidth, float DimmedOpacityFraction, float LightSeconds,
-    int LightSegments, float LightStepDegrees, int LightSize, int LightGap);
+/// <param name="CornerRadius">The corner radius in design pixels.</param>
+internal sealed record EndTurnStyle(int TextSize, int BorderWidth, float DimmedOpacityFraction, int CornerRadius = 4);
 
 /// <summary>The end of game overlay.</summary>
 /// <param name="OverlayOpacityFraction">How strongly the board is shaded.</param>
@@ -802,7 +795,7 @@ internal sealed record CardColors(
 /// <param name="SidePanelWidth">The width of that column.</param>
 /// <param name="PortraitSize">The width and height of a portrait.</param>
 /// <param name="OpponentPortraitFraction">The opponent's portrait as a fraction of <paramref name="PortraitSize"/>.</param>
-/// <param name="EndTurnButton">The End Turn button, in the window's lower right corner.</param>
+/// <param name="EndTurnButton">The End Turn button beside the phase strip.</param>
 /// <param name="HandSortButton">The small round button that sorts the player's hand.</param>
 /// <param name="PlayAgainButton">The Play Again button.</param>
 internal sealed record BoardLayout(
@@ -866,7 +859,7 @@ internal sealed record HandSortButtonBox(int Height, int OffsetX, int BottomMarg
     }
 }
 
-/// <summary>The End Turn button: its size; it sits in the window's lower right corner, a corner margin from the edges.</summary>
+/// <summary>The size of the End Turn button beside the phase strip.</summary>
 /// <param name="Width">The width.</param>
 /// <param name="Height">The height.</param>
 internal sealed record EndTurnButtonBox(int Width, int Height);
@@ -897,9 +890,8 @@ internal sealed record BoardTiming(
 /// <param name="Deck">Cards left in a deck.</param>
 /// <param name="Discard">Cards in a discard pile.</param>
 /// <param name="Destroyed">Cards destroyed.</param>
-/// <param name="EndTurn">The End Turn button, its two lines split by a line break.</param>
+/// <param name="EndTurn">The End Turn button label.</param>
 /// <param name="Phases">The turn's phases in order, as shown between the two sides.</param>
-/// <param name="PhaseSeparator">What is shown between neighbouring phases.</param>
 /// <param name="DiscardPrompt">What asks the player to discard down to the hand size.</param>
 /// <param name="PlayAgain">The Play Again button.</param>
 /// <param name="NextBattle">The button after a win with another opponent waiting.</param>
@@ -931,7 +923,6 @@ internal sealed record BoardText(
     string LifeGain,
     string Ellipsis,
     TurnPhaseName[] Phases,
-    string PhaseSeparator,
     string DiscardPrompt,
     string PlayAgain,
     string NextBattle,
@@ -1044,8 +1035,10 @@ internal sealed record LibrarySettings(string SetFolder, string[] OwnerFolders, 
 /// <param name="Stats">The attack and defense, centred.</param>
 /// <param name="ArtWindow">Where a card's art goes: the frame's picture window. The art fills it, cut at the sides or the top and bottom to fit.</param>
 /// <param name="Notch">The notch for a creature's numbers, which a spell's card fills in.</param>
+/// <param name="RulesBox">The text box of the rules and numbers, in frame units; the sleep animation is centred in it.</param>
 /// <param name="CostDisc">The disc and digit of a cost on a full card.</param>
 /// <param name="GlowColors">The colour of the glow round a card in hand that can be played, for each colour name that has a frame.</param>
+/// <param name="CostColors">The fill of the cost circle of a card that can be cast, for each colour name that has a frame. It is dark enough for the digits to read; a card that cannot be cast has <paramref name="BlockedCostColor"/>.</param>
 /// <param name="SetIcon">Where the card's set icon goes, at the right of the type bar.</param>
 /// <param name="LargeRules">How much bigger the rules text is on a hovered or enlarged card.</param>
 /// <param name="Compact">Where the name, rules and numbers go on the simpler card of the hand view.</param>
@@ -1060,6 +1053,7 @@ internal sealed record CardFrameSettings(
     Color BlockedCostColor,
     Dictionary<string, string> Frames,
     Dictionary<string, Color> GlowColors,
+    Dictionary<string, Color> CostColors,
     FrameLine Name,
     FrameLine Cost,
     FrameLine Type,
@@ -1069,14 +1063,23 @@ internal sealed record CardFrameSettings(
     FrameLargeRules LargeRules,
     FrameWindow ArtWindow,
     FrameNotch Notch,
+    FrameArea RulesBox,
     FrameCostDisc CostDisc,
     FrameCompact Compact);
+
+/// <summary>A rectangle on the frame, in frame units.</summary>
+/// <param name="Left">The left edge.</param>
+/// <param name="Top">The top edge.</param>
+/// <param name="Right">The right edge.</param>
+/// <param name="Bottom">The bottom edge.</param>
+internal sealed record FrameArea(float Left, float Top, float Right, float Bottom);
 
 /// <summary>The cost circle of a full card, whose size and place follow from the cost's own size in frame units.</summary>
 /// <param name="RadiusFraction">The radius of the dark disc shown when the card cannot be played, as a part of the cost's size.</param>
 /// <param name="RiseFraction">How far above the cost's baseline the disc's middle is, as a part of the cost's size.</param>
-/// <param name="TextDropFraction">How far below the cost's baseline the digit is centred, as a part of the cost's size.</param>
-internal sealed record FrameCostDisc(float RadiusFraction, float RiseFraction, float TextDropFraction);
+/// <param name="TextDropFraction">Not used now: the digit is centred on the disc by its ink.</param>
+/// <param name="Buffer">The least space, in frame units, between the cost's digits and the circle's outline, in every view.</param>
+internal sealed record FrameCostDisc(float RadiusFraction, float RiseFraction, float TextDropFraction, float Buffer = 2);
 
 /// <summary>
 /// The notch in a frame's rules box that holds a creature's attack and defense, which a spell has no use for and has
