@@ -718,6 +718,7 @@ internal sealed class GameBoardScene : IScene
         DrawSidePanel(Side.Player);
         DrawSlots(Side.Opponent);
         DrawSlots(Side.Player);
+        DrawDeck();
         DrawHand();
         _sleep.Draw((side, slot) => SlotBounds(side, slot).Center.ToVector2());
 
@@ -1671,6 +1672,42 @@ internal sealed class GameBoardScene : IScene
         Rectangle name = SortBox();
         Text(_sortLabel, new Vector2(name.Left + box.Padding + _font.Width(_sortLabel, box.TextSize) / 2f, name.Center.Y),
             box.TextSize, colors.Text);
+    }
+
+    /// <summary>Draws the player's deck: a pile of face-down cards, with the number left on the top one.</summary>
+    private void DrawDeck()
+    {
+        DeckPile place = Layout.Deck;
+        DeckStyle deck = Style.Deck;
+        int right = SlotsLeft() - place.Gap;
+        var top = new Rectangle(right - place.Width, PlayerSlotsTop() + place.Top, place.Width, place.Height);
+        int cards = _match[Side.Player].Deck.Count;
+        int radius = Style.Corners.Card;
+        if (cards == 0)
+        {
+            _rounded.DashedOutline(_sprites, top, radius, Style.SlotOutline.Width, Style.SlotOutline.Dash,
+                Style.SlotOutline.Gap, _settings.Colors.Slot);
+            return;
+        }
+
+        // Each card under the top one shows a little further up and to the left, deepest first.
+        int layers = Math.Min(cards, deck.Layers);
+        for (int layer = layers - 1; layer >= 0; layer--)
+        {
+            Rectangle area = top;
+            area.Offset(-layer * deck.LayerStep, -layer * deck.LayerStep);
+            _rounded.Fill(_sprites, area, radius, deck.Back);
+            _rounded.Outline(_sprites, area, radius, deck.EdgeWidth, deck.Edge);
+        }
+
+        // The back of the top card: an inner border and a round emblem with the number of cards left.
+        var inner = new Rectangle(top.X + deck.Inset, top.Y + deck.Inset, top.Width - 2 * deck.Inset, top.Height - 2 * deck.Inset);
+        _rounded.Outline(_sprites, inner, Math.Max(1, radius - deck.Inset / 2), 1, deck.Pattern);
+        int emblem = (int)MathF.Round(place.Width * deck.EmblemFraction);
+        var round = new Rectangle(top.Center.X - emblem / 2, top.Center.Y - emblem / 2, emblem, emblem);
+        _rounded.Fill(_sprites, round, emblem / 2, deck.Back);
+        _rounded.Outline(_sprites, round, emblem / 2, 1, deck.Pattern);
+        _font.DrawInkedIn(_sprites, $"{cards}", top.Center.ToVector2(), deck.TextSize, deck.TextColor, emblem / 2f - 4);
     }
 
     /// <summary>Draws End Turn with a light that travels around the border when the turn can end.</summary>

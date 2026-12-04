@@ -33,3 +33,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 015 | 2026-12-04 | [Cost circles and the title's weight](015-cost-circle-and-title-weight.md) | Cost circles are the card's colour or black in every view; digits centred with a 2-unit buffer; the title is regular weight. |
 | 016 | 2026-12-04 | [Sleep in the text box](016-sleep-in-the-text-box.md) | Centring the sleep animation on the rules box; reverted at the owner's request. |
 | 017 | 2026-12-04 | [End Turn light 1 unit thick](017-end-turn-orbit-thickness.md) | The light circling End Turn is `orbitThickness` 1 wide along its whole trail. |
+| 018 | 2026-12-04 | [The deck](018-the-deck.md) | A pile of face-down cards with the cards-left count, left of the player's slots (`layout.deck`, `style.deck`). |

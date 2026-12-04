@@ -63,7 +63,8 @@
     "opponentPortraitFraction": 0.846,
     "endTurnButton": { "width": 100, "height": 32 },
     "handSortButton": { "height": 18, "offsetX": 6, "bottomMargin": 8, "gap": 2, "textSize": 12, "padding": 4, "triangleSize": 10, "order": [ "Name", "Color", "Cost", "Type", "Attack", "Defense", "Rarity" ] },
-    "playAgainButton": { "x": 540, "y": 420, "width": 200, "height": 60 }
+    "playAgainButton": { "x": 540, "y": 420, "width": 200, "height": 60 },
+    "deck": { "width": 76, "height": 106, "gap": 9, "top": 236 }
   },
   "style": {
     "panel": {
@@ -132,6 +133,18 @@
       "readyDrop": 3
     },
     "button": { "textSize": 24, "textMargin": 8 },
+    "deck": {
+      "back": "#2A4A52",
+      "edge": "#F0EADB",
+      "pattern": "#8FB3B8",
+      "edgeWidth": 1,
+      "inset": 6,
+      "layers": 5,
+      "layerStep": 2,
+      "emblemFraction": 0.6,
+      "textSize": 24,
+      "textColor": "#F0EADB"
+    },
     "stack": { "cardWidth": 110, "cardHeight": 154, "step": 50 },
     "endTurn": { "textSize": 15, "borderWidth": 1, "orbitThickness": 4 },
     "float": {
