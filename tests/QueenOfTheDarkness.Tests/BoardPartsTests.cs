@@ -14,6 +14,18 @@ public class BoardPartsTests
 {
     private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
 
+    [Fact]
+    public void PhaseLightTracesBothClosedLoopsAndSkipsTheOpenStroke()
+    {
+        string[] mask = ["###.#####..#", "#.#.#...#..#", "###.#####..#"];
+        int width = mask[0].Length;
+        Color[] pixels = [.. mask.SelectMany(row => row.Select(pixel => pixel == '#' ? Color.White : Color.Transparent))];
+
+        Point[][] loops = PhaseIconContours.TraceLoops(pixels, width, new Rectangle(0, 0, width, mask.Length));
+
+        Assert.Equal(new[] { 4, 8 }, loops.Select(loop => loop.Length).Order().ToArray());
+    }
+
     private static BoardSettings Board()
     {
         using var data = new GameData(AppData);

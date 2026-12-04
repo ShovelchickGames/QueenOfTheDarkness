@@ -71,24 +71,30 @@ internal sealed class SleepIcons(GraphicsDevice device, GameData data, SpriteBat
         SleepStyle sleep = style;
         float loop = age / sleep.CycleSeconds % 1;
         float opacity = sleep.OpacityFraction * level;
-        foreach (SleepPiece piece in sleep.Pieces)
+        DrawPieces(new Vector2(4, 5) * sleep.Scale, Color.Black * (.72f * opacity));
+        DrawPieces(Vector2.Zero, Color.White * opacity);
+
+        void DrawPieces(Vector2 offset, Color tint)
         {
-            float size = 1;
-            if (piece.AppearFraction is { } appear)
+            foreach (SleepPiece piece in sleep.Pieces)
             {
-                if (loop < appear)
-                    continue;
+                float size = 1;
+                if (piece.AppearFraction is { } appear)
+                {
+                    if (loop < appear)
+                        continue;
 
-                // Grows past its size and settles back.
-                float grown = Math.Min(1, (loop - appear) / sleep.PopFraction);
-                size = grown + sleep.PopOvershootFraction * MathF.Sin(grown * MathF.PI);
+                    // Grows past its size and settles back.
+                    float grown = Math.Min(1, (loop - appear) / sleep.PopFraction);
+                    size = grown + sleep.PopOvershootFraction * MathF.Sin(grown * MathF.PI);
+                }
+
+                Texture2D image = data.LoadTexture(device, piece.Image);
+                float lift = piece.Bob * MathF.Sin((loop + piece.PhaseFraction) * MathHelper.TwoPi);
+                sprites.Draw(image, middle + offset + new Vector2(piece.X, piece.Y + lift) * sleep.Scale, null, tint,
+                    MathHelper.ToRadians(piece.TiltDegrees), new Vector2(image.Width / 2f, image.Height / 2f),
+                    piece.Width / image.Width * size * sleep.Scale, SpriteEffects.None, 0);
             }
-
-            Texture2D image = data.LoadTexture(device, piece.Image);
-            float lift = piece.Bob * MathF.Sin((loop + piece.PhaseFraction) * MathHelper.TwoPi);
-            sprites.Draw(image, middle + new Vector2(piece.X, piece.Y + lift) * sleep.Scale, null, Color.White * opacity,
-                MathHelper.ToRadians(piece.TiltDegrees), new Vector2(image.Width / 2f, image.Height / 2f),
-                piece.Width / image.Width * size * sleep.Scale, SpriteEffects.None, 0);
         }
     }
 }

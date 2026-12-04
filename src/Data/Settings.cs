@@ -707,10 +707,9 @@ internal sealed record StackStyle(int CardWidth, int CardHeight, int Step);
 /// <summary>The End Turn button.</summary>
 /// <param name="TextSize">The label's text size.</param>
 /// <param name="BorderWidth">The border thickness in design pixels.</param>
-/// <param name="DimmedOpacityFraction">How strongly the button shows when it is dimmed.</param>
 /// <param name="CornerRadius">The corner radius in design pixels.</param>
 /// <param name="OrbitThickness">The thickness, in design pixels, of the light that circles the button when the turn can be ended.</param>
-internal sealed record EndTurnStyle(int TextSize, int BorderWidth, float DimmedOpacityFraction, int CornerRadius = 4,
+internal sealed record EndTurnStyle(int TextSize, int BorderWidth, int CornerRadius = 4,
     float OrbitThickness = 1);
 
 /// <summary>The end of game overlay.</summary>

@@ -6,10 +6,15 @@ namespace QueenOfTheDarkness.Rules;
 /// <summary>What the current turn is doing.</summary>
 internal enum TurnPhase
 {
+    Start,
+    Draw,
+    Mana,
     /// <summary>Cards are being cast.</summary>
     Play,
     /// <summary>Cards are attacking.</summary>
     Battle,
+    Secondary,
+    Cleanup,
     /// <summary>The turn is over except for discarding down to the hand size.</summary>
     End,
     /// <summary>The game has ended.</summary>
@@ -195,16 +200,20 @@ internal sealed class Match
     private int _nextAttackSlot;
     private int _turnsStarted;
     private int _lastOccupant;
+    private readonly bool _stepPlayerPhases;
+    private bool _battleFinished;
 
     /// <summary>Shuffles both decks, deals the opening hands and starts the first turn.</summary>
     /// <param name="rules">The rules of the game.</param>
     /// <param name="playerDeck">The player's cards.</param>
     /// <param name="opponentDeck">The opponent's cards.</param>
     /// <param name="random">The source of randomness for shuffling.</param>
+    /// <param name="stepPlayerPhases">Whether the player advances each displayed phase separately.</param>
     public Match(GameRules rules, IEnumerable<CardDefinition> playerDeck,
-        IEnumerable<CardDefinition> opponentDeck, Random random)
+        IEnumerable<CardDefinition> opponentDeck, Random random, bool stepPlayerPhases = false)
     {
         Rules = rules;
+        _stepPlayerPhases = stepPlayerPhases;
         _player = new PlayerState(rules, playerDeck);
         _opponent = new PlayerState(rules, opponentDeck);
 
@@ -232,6 +241,57 @@ internal sealed class Match
 
     /// <summary>What the current turn is doing.</summary>
     public TurnPhase Phase { get; private set; }
+
+    public bool Casting => Phase is TurnPhase.Play or TurnPhase.Secondary;
+
+    private bool StepPlayerPhases => _stepPlayerPhases && Current == Side.Player;
+
+    public bool CanAdvancePlayerPhase => StepPlayerPhases && _stack.Count == 0 && (Phase switch
+    {
+        TurnPhase.Start or TurnPhase.Draw or TurnPhase.Mana or TurnPhase.Play or TurnPhase.Secondary => true,
+        TurnPhase.Battle => _battleFinished,
+        TurnPhase.Cleanup => MustDiscard == 0,
+        TurnPhase.End => true,
+        _ => false,
+    });
+
+    public void AdvancePlayerPhase()
+    {
+        if (!CanAdvancePlayerPhase)
+            return;
+
+        switch (Phase)
+        {
+            case TurnPhase.Start:
+                Phase = TurnPhase.Draw;
+                DrawForTurn(this[Current]);
+                break;
+            case TurnPhase.Draw:
+                Phase = TurnPhase.Mana;
+                RefillForTurn(this[Current]);
+                break;
+            case TurnPhase.Mana:
+                Phase = TurnPhase.Play;
+                break;
+            case TurnPhase.Play:
+                BeginBattle();
+                break;
+            case TurnPhase.Battle:
+                Phase = TurnPhase.Secondary;
+                break;
+            case TurnPhase.Secondary:
+                Phase = TurnPhase.Cleanup;
+                break;
+            case TurnPhase.Cleanup:
+                if (Rules.ManaRefills == ManaRefill.TurnEnd)
+                    this[Current].Mana = this[Current].ManaWell;
+                Phase = TurnPhase.End;
+                break;
+            case TurnPhase.End:
+                PassTurn();
+                break;
+        }
+    }
 
     /// <summary>The side that won, or <see langword="null"/> while the game is running.</summary>
     public Side? Winner { get; private set; }
@@ -276,7 +336,7 @@ internal sealed class Match
     public bool CanCast(int handIndex)
     {
         PlayerState side = this[Current];
-        if (Phase != TurnPhase.Play || handIndex < 0 || handIndex >= side.Hand.Count
+        if (!Casting || handIndex < 0 || handIndex >= side.Hand.Count
             || side.Hand[handIndex].Cost > side.Mana || side.Hand[handIndex].Type == CardType.Interrupt)
         {
             return false;
@@ -539,6 +599,7 @@ internal sealed class Match
 
         Phase = TurnPhase.Battle;
         _nextAttackSlot = 0;
+        _battleFinished = false;
     }
 
     /// <summary>Resolves the next attack, or passes the turn when no card is left to attack.</summary>
@@ -547,7 +608,7 @@ internal sealed class Match
     /// </returns>
     public AttackResult? StepBattle()
     {
-        if (Phase != TurnPhase.Battle)
+        if (Phase != TurnPhase.Battle || _battleFinished)
             return null;
 
         PlayerState attacker = this[Current];
@@ -594,6 +655,12 @@ internal sealed class Match
             return new AttackResult(Current, slot, card, blocker, destroyed, excess, revived, gained);
         }
 
+        if (StepPlayerPhases)
+        {
+            _battleFinished = true;
+            return null;
+        }
+
         // Otherwise the spent mana shows until this side's next turn fills the well.
         if (Rules.ManaRefills == ManaRefill.TurnEnd)
             attacker.Mana = attacker.ManaWell;
@@ -613,7 +680,8 @@ internal sealed class Match
     public int HandLimit => Rules.MaxHandSize;
 
     /// <summary>How many cards the current side still has to discard, in the End phase.</summary>
-    public int MustDiscard => Phase == TurnPhase.End ? Math.Max(0, this[Current].Hand.Count - HandLimit) : 0;
+    public int MustDiscard => Phase is TurnPhase.Cleanup or TurnPhase.End
+        ? Math.Max(0, this[Current].Hand.Count - HandLimit) : 0;
 
     /// <summary>Discards a card from the current side's hand in the End phase, passing the turn once the hand is small enough.</summary>
     /// <param name="handIndex">The card's position in the hand.</param>
@@ -621,11 +689,11 @@ internal sealed class Match
     public bool Discard(int handIndex)
     {
         PlayerState side = this[Current];
-        if (Phase != TurnPhase.End || handIndex < 0 || handIndex >= side.Hand.Count)
+        if (MustDiscard == 0 || handIndex < 0 || handIndex >= side.Hand.Count)
             return false;
 
         side.AddToDiscard(side.TakeFromHand(handIndex));
-        if (side.Hand.Count <= HandLimit)
+        if (!StepPlayerPhases && side.Hand.Count <= HandLimit)
             PassTurn();
         return true;
     }
@@ -641,14 +709,26 @@ internal sealed class Match
     private void StartTurn()
     {
         PlayerState side = this[Current];
-        side.ManaWell = side.ManaWell == 0 ? Rules.ManaWellStart : side.ManaWell + Rules.ManaWellIncrease;
-        side.Mana = side.ManaWell;
         Array.Clear(side.CastThisTurn);
         Array.Clear(side.Tired);
         if (Rules.DefenseBonusLasts == BonusDuration.UntilNextTurn)
             EndBonuses(side);
-        Phase = TurnPhase.Play;
+        Phase = StepPlayerPhases ? TurnPhase.Start : TurnPhase.Play;
+        if (!StepPlayerPhases)
+        {
+            RefillForTurn(side);
+            DrawForTurn(side);
+        }
+    }
 
+    private void RefillForTurn(PlayerState side)
+    {
+        side.ManaWell = side.ManaWell == 0 ? Rules.ManaWellStart : side.ManaWell + Rules.ManaWellIncrease;
+        side.Mana = side.ManaWell;
+    }
+
+    private void DrawForTurn(PlayerState side)
+    {
         if (_turnsStarted++ == 0 && !Rules.FirstSideDrawsOnFirstTurn)
             return;
 

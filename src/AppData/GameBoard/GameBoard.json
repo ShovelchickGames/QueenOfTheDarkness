@@ -133,7 +133,7 @@
     },
     "button": { "textSize": 24, "textMargin": 8 },
     "stack": { "cardWidth": 110, "cardHeight": 154, "step": 50 },
-    "endTurn": { "textSize": 15, "borderWidth": 1, "dimmedOpacityFraction": 0.4, "orbitThickness": 2 },
+    "endTurn": { "textSize": 15, "borderWidth": 1, "orbitThickness": 4 },
     "float": {
       "liftSeconds": 0.15,
       "scale": 1.08,

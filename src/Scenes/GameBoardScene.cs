@@ -81,6 +81,7 @@ internal sealed class GameBoardScene : IScene
     private RenderTarget2D[]? _handPictures;
     private readonly Texture2D? _phaseIcons;
     private readonly Rectangle[] _phaseIconSources = [];
+    private readonly Point[][][] _phaseIconLoops = [];
     private readonly float _widestPhaseIcon;
     private readonly LifeChangeTracker _lifeChanges;
     private readonly SleepIcons _sleep;
@@ -110,6 +111,7 @@ internal sealed class GameBoardScene : IScene
             var pixels = new Color[_phaseIcons.Width * tileSize];
             _phaseIcons.GetData(pixels);
             _phaseIconSources = new Rectangle[_settings.Text.Phases.Length];
+            _phaseIconLoops = new Point[_phaseIconSources.Length][][];
             for (int i = 0; i < _phaseIconSources.Length; i++)
             {
                 int start = i * tileSize;
@@ -130,6 +132,7 @@ internal sealed class GameBoardScene : IScene
                     throw new InvalidDataException($"{iconAtlas} phase icon {i + 1} is empty.");
                 var source = new Rectangle(left, top, right - left + 1, bottom - top + 1);
                 _phaseIconSources[i] = source;
+                _phaseIconLoops[i] = PhaseIconContours.TraceLoops(pixels, _phaseIcons.Width, source);
                 _widestPhaseIcon = Math.Max(_widestPhaseIcon, (float)source.Width / source.Height);
             }
         }
@@ -1077,6 +1080,11 @@ internal sealed class GameBoardScene : IScene
                 var destination = new Rectangle((int)MathF.Round(centerX - iconWidth / 2f),
                     middleY - iconHeight / 2, iconWidth, iconHeight);
                 _sprites.Draw(icons, destination, source, Color.White);
+                if (phase == _match.Phase)
+                {
+                    foreach (Point[] loop in _phaseIconLoops[i])
+                        DrawPhaseLight(destination, source, loop);
+                }
             }
             else if (_phaseIcons is null)
             {
@@ -1102,6 +1110,31 @@ internal sealed class GameBoardScene : IScene
             float handTop = Visible().Bottom - (int)MathF.Round(HandCardHeight * Layout.HandShownFraction);
             _font.DrawMiddle(_sprites, Template.Fill(_settings.Text.DiscardPrompt, ("count", _match.MustDiscard)),
                 new Vector2(middle, handTop - style.PromptTextSize), style.PromptTextSize, colors.Glow);
+        }
+    }
+
+    /// <summary>Animates a short gold trail along a closed loop in the active phase icon.</summary>
+    private void DrawPhaseLight(Rectangle bounds, Rectangle source, Point[] contour)
+    {
+        if (contour.Length == 0)
+            return;
+
+        const float thickness = 2;
+        const float speed = 38;
+        var scale = new Vector2((float)bounds.Width / source.Width, (float)bounds.Height / source.Height);
+        float step = 1 / Math.Max(scale.X, scale.Y);
+        float head = _clock * speed * step;
+        int length = Math.Min(12, Math.Max(1, (int)(contour.Length / (2 * step))));
+        for (int trail = length - 1; trail >= 0; trail--)
+        {
+            float distance = head - trail * step;
+            distance -= MathF.Floor(distance / contour.Length) * contour.Length;
+            int index = (int)distance;
+            Vector2 point = Vector2.Lerp(contour[index % contour.Length].ToVector2(),
+                contour[(index + 1) % contour.Length].ToVector2(), distance - index);
+            Color gold = _settings.Colors.Glow * (1 - trail / (float)length);
+            _sprites.Draw(_pixel, bounds.Location.ToVector2() + point * scale, null, gold, 0,
+                new Vector2(.5f), thickness, SpriteEffects.None, 0);
         }
     }
 
@@ -1161,7 +1194,7 @@ internal sealed class GameBoardScene : IScene
                 bool turn = _match.Current == side && _match.Phase == TurnPhase.Play;
                 bool asleep = _match.IsAsleep(side, slot);
                 _cards.Draw(bounds, card, _match[side].DefenseAt(slot),
-                    asleep ? colors.Card.Spent : colors.Card.Face, ready: turn && !asleep);
+                    _match[side].Tired[slot] ? colors.Card.Spent : colors.Card.Face, ready: turn && !asleep);
             }
             else if (_attack is { BlockerDestroyed: true } && _attack.Attacker != side && _attack.Slot == slot)
             {
@@ -1540,13 +1573,13 @@ internal sealed class GameBoardScene : IScene
         EndTurnStyle style = Style.EndTurn;
         Rectangle box = EndTurnBox();
         bool canEnd = CanEndTurn;
-        Color fill = canEnd ? colors.ButtonText : colors.Button * style.DimmedOpacityFraction;
         Color ink = canEnd
-            ? (HasMoves ? Color.LightGray : Color.White)
-            : colors.ButtonText * style.DimmedOpacityFraction;
+            ? (HasMoves ? new Color(192, 192, 192) : Color.White)
+            : new Color(96, 96, 96);
 
         int radius = Math.Clamp(Math.Max(style.CornerRadius, style.BorderWidth), 0, Math.Min(box.Width, box.Height) / 2);
-        _rounded.Fill(_sprites, box, radius, fill);
+        if (canEnd)
+            _rounded.Fill(_sprites, box, radius, colors.ButtonText);
         _rounded.Outline(_sprites, box, radius, style.BorderWidth, ink);
         Text(_settings.Text.EndTurn, box.Center.ToVector2(), style.TextSize,
             ink, box.Width - 2 * (style.BorderWidth + 4));
