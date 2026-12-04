@@ -38,6 +38,8 @@ public class QueenOfTheDarknessGame : Game
     private bool _cancelWasDown;
     private Point _playWindowSize;
     private Point _largestWindow;
+    // The window is the Collection's: resizable to any size from the board's smallest, in any shape.
+    private bool _freeWindow;
     private bool _fullScreenWasDown;
     private Point _windowedSize;
     private Exception? _resizeError;
@@ -87,20 +89,49 @@ public class QueenOfTheDarknessGame : Game
         WindowLimits.SetMinimumSize(Window.Handle, smallestWidth, (int)Math.Round(smallestWidth / ratio));
         LimitWindowSize();
         _playWindowSize = Window.ClientBounds.Size;
+        _freeWindow = false;
+        WindowLimits.AspectLocked = true;
+        HookWindow();
+    }
+
+    /// <summary>Hooks the window's resizing once, however many times the player comes back to a screen that resizes.</summary>
+    private void HookWindow()
+    {
         if (_resizeHooked)
             return;
 
-        // Once, however many times the player comes back to the board.
         _resizeHooked = true;
         Window.ClientSizeChanged += KeepPlayWindowAspect;
         WindowLimits.LockAspect(Window.Handle, _settings.WindowWidth, _settings.WindowHeight);
         WindowLimits.WatchResize(DrawWhileResizing);
     }
 
+    /// <summary>
+    /// Gives the window to the Collection: the board's smallest size or the desktop's if that is smaller, then any size
+    /// and shape the player wants, up to and including the whole desktop and full screen.
+    /// </summary>
+    private void OpenFreeWindow()
+    {
+        Window.AllowUserResizing = true;
+        _largestWindow = default;
+        _freeWindow = true;
+        WindowLimits.AspectLocked = false;
+        WindowLimits.LiftMaximumSize(Window.Handle);
+        (int desktopWidth, int desktopHeight) = WindowLimits.DesktopClientSize(Window.Handle);
+        int smallestWidth = Math.Min(desktopWidth, _settings.MinWindowWidth);
+        int smallestHeight = Math.Min(desktopHeight, _settings.MinWindowHeight);
+        _graphics.PreferredBackBufferWidth = Math.Max(smallestWidth, Math.Min(_settings.WindowWidth, desktopWidth));
+        _graphics.PreferredBackBufferHeight = Math.Max(smallestHeight, Math.Min(_settings.WindowHeight, desktopHeight));
+        _graphics.ApplyChanges();
+        WindowLimits.SetMinimumSize(Window.Handle, smallestWidth, smallestHeight);
+        WindowLimits.Center(Window.Handle);
+        HookWindow();
+    }
+
     /// <summary>Stops the window growing past the largest play window, except on macOS, where that would turn the green button into a zoom.</summary>
     private void LimitWindowSize()
     {
-        if (!OperatingSystem.IsMacOS())
+        if (!OperatingSystem.IsMacOS() && _largestWindow.X > 0)
             WindowLimits.SetMaximumSize(Window.Handle, _largestWindow.X, _largestWindow.Y);
     }
 
@@ -115,6 +146,7 @@ public class QueenOfTheDarknessGame : Game
 
         Window.AllowUserResizing = false;
         _largestWindow = default;
+        _freeWindow = false;
         WindowLimits.SetMinimumSize(Window.Handle, 1, 1);
         WindowLimits.LiftMaximumSize(Window.Handle);
         _graphics.PreferredBackBufferWidth = _settings.StartWindowWidth;
@@ -323,7 +355,12 @@ public class QueenOfTheDarknessGame : Game
         WindowLimits.HoldCloseRequests();
         _scene = _flow.Start();
         if (_scene.ResizableWindow)
-            OpenResizableWindow();
+        {
+            if (_scene.FreeWindow)
+                OpenFreeWindow();
+            else
+                OpenResizableWindow();
+        }
     }
 
     /// <inheritdoc/>
@@ -397,7 +434,7 @@ public class QueenOfTheDarknessGame : Game
                 + $"viewport {GraphicsDevice.Viewport.Width}x{GraphicsDevice.Viewport.Height}, own full screen {_fullScreen}");
         }
 
-        if (OperatingSystem.IsMacOS() && _largestWindow.X > 0)
+        if (OperatingSystem.IsMacOS() && (_largestWindow.X > 0 || _freeWindow))
             FollowMacFullScreen();
         if (!_fullScreen && _largestWindow.X > 0 && WindowLimits.IsMaximized(Window.Handle))
             FitMaximizedWindow();
@@ -418,7 +455,16 @@ public class QueenOfTheDarknessGame : Game
             if (next != scene)
             {
                 if (next.ResizableWindow && !scene.ResizableWindow)
-                    OpenResizableWindow();
+                {
+                    if (next.FreeWindow)
+                        OpenFreeWindow();
+                    else
+                        OpenResizableWindow();
+                }
+                else if (scene.FreeWindow && !next.ResizableWindow)
+                {
+                    OpenFixedWindow();
+                }
 
                 scene.Dispose();
                 _scene = next;
@@ -428,7 +474,7 @@ public class QueenOfTheDarknessGame : Game
         _skipWasDown = skipDown;
         // In full screen the drawing area is the display's, which ToggleFullScreen set; the system's own full screen on
         // macOS is the window's.
-        if ((!_fullScreen || _nativeFullScreen) && _largestWindow.X > 0)
+        if ((!_fullScreen || _nativeFullScreen) && (_largestWindow.X > 0 || _freeWindow))
             KeepDrawingAreaOnWindow();
         _clickWasDown = clickDown;
         _rightWasDown = rightDown;

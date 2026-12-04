@@ -91,7 +91,7 @@ public class KeywordTests
         string text = data.LoadKeywords().TextFor(Creature("T", 1, 1, "Red", new CardKeyword("Ward", "Blue"), new CardKeyword("Revive", null, 2)));
         Assert.StartsWith("Ward Blue (", text);
         Assert.Contains("Revive 2 (", text);
-        Assert.Contains("pay 2 Mana", text);
+        Assert.Contains("remove it from combat", text);
         Assert.Equal("", data.LoadKeywords().TextFor(Weak));
 
         // A card in hand shows only the labels.
@@ -214,6 +214,45 @@ public class KeywordTests
         AttackResult together = Assert.Single(Battle(both));
         Assert.True(together.AttackerDestroyed);
         Assert.True(together.BlockerDestroyed);
+    }
+
+    /// <summary>Doublestrike deals damage first and again with the regular damage, as Magic's double strike does.</summary>
+    [Fact]
+    public void DoublestrikeDealsDamageTwice()
+    {
+        CardDefinition twice = Creature("Twice", 2, 2, null, new CardKeyword("Doublestrike"));
+
+        // Two strikes of 2 destroy a 3-defense blocker that one would not; it hits back once, with the regular damage.
+        Match match = NewMatch(Magic with { DamageCarriesOver = true });
+        Place(match, Side.Player, 0, twice);
+        Place(match, Side.Opponent, 0, Creature("Blocker", 1, 3));
+        AttackResult result = Assert.Single(Battle(match));
+        Assert.True(result.BlockerDestroyed);
+        Assert.False(result.AttackerDestroyed);
+
+        // Against a blocker with Quickstrike the two strike together first, then it is done.
+        Match quick = NewMatch(Magic);
+        Place(quick, Side.Player, 0, twice);
+        Place(quick, Side.Opponent, 0, Creature("Quick", 2, 2, null, new CardKeyword("Quickstrike")));
+        AttackResult together = Assert.Single(Battle(quick));
+        Assert.True(together.AttackerDestroyed);
+        Assert.True(together.BlockerDestroyed);
+
+        // With Overrun the second strike goes on to the other side once the blocker is gone.
+        CardDefinition trampler = Creature("Trampler", 3, 3, null, new CardKeyword("Doublestrike"), new CardKeyword("Overrun"));
+        Match over = NewMatch(Magic);
+        Place(over, Side.Player, 0, trampler);
+        Place(over, Side.Opponent, 0, Creature("Small", 1, 1));
+        AttackResult passed = Assert.Single(Battle(over));
+        Assert.True(passed.BlockerDestroyed);
+        Assert.Equal(2 + 3, passed.ExcessDamage);
+        Assert.Equal(15, over[Side.Opponent].Life);
+
+        // With no blocker it hits the other side in both steps.
+        Match open = NewMatch(Magic);
+        Place(open, Side.Player, 0, twice);
+        Battle(open);
+        Assert.Equal(16, open[Side.Opponent].Life);
     }
 
     /// <summary>Attacking taps a creature, so it cannot block; Alert is Magic's vigilance and keeps it untapped.</summary>

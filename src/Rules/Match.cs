@@ -704,21 +704,40 @@ internal sealed class Match
             int excess = 0, gained = 0, blockerGained = 0;
             if (blocker is null)
             {
-                defender.Life -= card.Attack;
-                gained = card.Has(KeywordRule.Lifedrain) ? card.Attack : 0;
+                // Unblocked, a creature with Doublestrike hits the other side in both steps.
+                int damage = card.Attack * (card.Has(KeywordRule.Doublestrike) ? 2 : 1);
+                defender.Life -= damage;
+                gained = card.Has(KeywordRule.Lifedrain) ? damage : 0;
                 if (defender.Life <= 0)
                     End(winner: Current);
             }
             else
             {
                 // Combat damage as in Magic: creatures with Quickstrike deal theirs first; the rest deal theirs after, if still in the fight.
-                bool attackerFirst = card.Has(KeywordRule.Quickstrike);
-                bool blockerFirst = blocker.Has(KeywordRule.Quickstrike);
+                // Doublestrike deals damage in both steps, as Quickstrike and as regular damage.
+                bool attackerDouble = card.Has(KeywordRule.Doublestrike), blockerDouble = blocker.Has(KeywordRule.Doublestrike);
+                bool attackerFirst = card.Has(KeywordRule.Quickstrike) || attackerDouble;
+                bool blockerFirst = blocker.Has(KeywordRule.Quickstrike) || blockerDouble;
                 bool fights = Rules.BlockersFightBack;
                 bool attackerOut = false, blockerOut = false;
 
                 void AttackerStrikes()
                 {
+                    // A blocker that is out of the fight (destroyed or kept by Revive) takes no more damage; with Overrun all of it goes on.
+                    if (blockerOut)
+                    {
+                        if (card.Has(KeywordRule.Overrun))
+                        {
+                            excess += card.Attack;
+                            defender.Life -= card.Attack;
+                            gained += card.Has(KeywordRule.Lifedrain) ? card.Attack : 0;
+                            if (defender.Life <= 0)
+                                End(winner: Current);
+                        }
+
+                        return;
+                    }
+
                     if (IsProtectedFrom(blocker, card))
                         return;
 
@@ -743,7 +762,8 @@ internal sealed class Match
 
                 void BlockerStrikes()
                 {
-                    if (IsProtectedFrom(card, blocker))
+                    // An attacker that is out of the fight takes no more damage.
+                    if (attackerOut || IsProtectedFrom(card, blocker))
                         return;
 
                     if (blocker.Has(KeywordRule.Lifedrain))
@@ -769,8 +789,8 @@ internal sealed class Match
                     BlockerStrikes();
 
                 // The rest deal their damage together, if they are still in the fight when this step begins.
-                bool attackerNext = !attackerStrikesFirst && !attackerOut;
-                bool blockerNext = fights && !blockerStrikesFirst && !blockerOut;
+                bool attackerNext = (!attackerStrikesFirst || attackerDouble) && !attackerOut;
+                bool blockerNext = fights && (!blockerStrikesFirst || blockerDouble) && !blockerOut;
                 if (attackerNext)
                     AttackerStrikes();
                 if (blockerNext)

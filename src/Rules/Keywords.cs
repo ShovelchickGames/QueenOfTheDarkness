@@ -17,6 +17,8 @@ internal enum KeywordRule
     Formation,
     /// <summary>First strike.</summary>
     Quickstrike,
+    /// <summary>Double strike.</summary>
+    Doublestrike,
     /// <summary>Flying.</summary>
     Aerial,
     /// <summary>Protection from a colour.</summary>
@@ -162,7 +164,7 @@ internal static class KeywordRules
     // All of them are done; a keyword added to the data without one here is refused on a card until the engine does it.
     private static readonly HashSet<KeywordRule> Done = [KeywordRule.Swift, KeywordRule.Lifedrain, KeywordRule.Overrun,
         KeywordRule.Ward, KeywordRule.Revive, KeywordRule.Aerial, KeywordRule.Intercept, KeywordRule.Guardian, KeywordRule.Quickstrike, KeywordRule.Alert,
-        KeywordRule.Formation];
+        KeywordRule.Formation, KeywordRule.Doublestrike];
 
     /// <summary>Tells whether the engine does what a keyword says.</summary>
     /// <param name="name">The keyword's name.</param>

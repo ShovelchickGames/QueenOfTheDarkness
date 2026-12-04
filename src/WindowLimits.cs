@@ -187,6 +187,9 @@ internal static class WindowLimits
 
     private static SubclassProc? _aspectLock;
 
+    /// <summary>On Windows, whether the window's ratio is held while it is dragged; the Collection lets it go.</summary>
+    public static bool AspectLocked { get; set; } = true;
+
     /// <summary>
     /// On Windows, keeps a window's client area at a width-to-height ratio while the player drags its edges or
     /// corners, by correcting the rectangle Windows is about to give it. Elsewhere it does nothing, and the
@@ -215,7 +218,7 @@ internal static class WindowLimits
             const uint sizing = 0x0214;
             _aspectLock = (hwnd, message, wParam, lParam, id, data) =>
             {
-                if (message != sizing)
+                if (message != sizing || !AspectLocked)
                     return DefSubclassProc(hwnd, message, wParam, lParam);
 
                 // The edge being dragged: 1 left, 2 right, 3 top, 4 top left, 5 top right, 6 bottom, 7 bottom left, 8 bottom right.

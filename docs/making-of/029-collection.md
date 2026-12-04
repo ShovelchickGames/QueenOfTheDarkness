@@ -24,3 +24,7 @@ Build clean, 116 tests pass. **Not verified:** on screen, since the window could
 ## What's next
 
 The owner's check, and the later Collection features.
+
+## Follow-up: a freely resizable window
+
+The owner asked that the Collection have the board's minimum window size but resize to any resolution and shape, with no aspect lock. The window now has three modes: fixed (title), the board's (resizable, ratio held) and the Collection's (`IScene.FreeWindow`): at least `minWindowWidth` by `minWindowHeight` (1280 by 720, or the desktop's size if that is smaller), no largest size and no ratio, and full screen and maximize work. It opens at 1280 by 720 in the middle of the desktop; back on the title the fixed window returns. On Windows the ratio hook for the board is switched off while the Collection is open (`WindowLimits.AspectLocked`); the drawing area follows the window, and the Collection redraws while the edge is dragged. The bars and gaps follow the smaller of the window's height and 9/16 of its width, so very wide or tall windows do not stretch them. **Not verified:** on screen, on Windows or macOS, including maximize and full screen.

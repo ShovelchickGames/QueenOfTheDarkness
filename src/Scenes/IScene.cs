@@ -25,6 +25,12 @@ internal interface IScene : IDisposable
     bool ResizableWindow => false;
 
     /// <summary>
+    /// True if the window on this scene, which is resizable, has no fixed shape: it may be any size from the board's
+    /// smallest, in any ratio. The board's window keeps the board's ratio.
+    /// </summary>
+    bool FreeWindow => false;
+
+    /// <summary>
     /// True while the scene has something the quit key closes first, such as an enlarged card; the key then
     /// reaches the scene as <see cref="SceneInput.QuitPressed"/> and does not close the game.
     /// </summary>

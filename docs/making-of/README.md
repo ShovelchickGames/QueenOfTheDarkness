@@ -45,3 +45,5 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 027 | 2026-12-04 | [Keyword text without Magic names](027-keyword-text-without-magic-names.md) | The reminder text of every keyword no longer starts with the Magic keyword name. |
 | 028 | 2026-12-04 | [Hand cards: keywords only, 12 px](028-hand-card-keywords-only.md) | Hand cards show keyword names without reminders; their rules text is 12 px at the 720-high board (`compact.rules`). |
 | 029 | 2026-12-04 | [Collection](029-collection.md) | A Collection button on the title screen opens a browser for the cards of each set (page, set, enlarge). |
+| 030 | 2026-12-04 | [Doublestrike](030-doublestrike.md) | New keyword: deals Quickstrike and regular combat damage; no card uses it yet. |
+| 031 | 2026-12-04 | [Keyword definitions](031-keyword-definitions.md) | The reminder text of eleven keywords replaced with the owner's wording. |

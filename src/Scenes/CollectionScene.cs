@@ -60,6 +60,12 @@ internal sealed class CollectionScene : IScene
             _rounded, _cardFont, data.LoadSetIcons(), data.LoadCardArt(), data.LoadRarities());
     }
 
+    /// <inheritdoc/>
+    public bool ResizableWindow => true;
+
+    /// <inheritdoc/>
+    public bool FreeWindow => true;
+
     /// <summary>The quit key closes an enlarged card first, then leaves the Collection.</summary>
     public bool ClosesOnQuit => true;
 
@@ -74,8 +80,11 @@ internal sealed class CollectionScene : IScene
         Rectangle[] Cards, int HeaderMiddle, int FooterMiddle, int TextSize) Arrange()
     {
         Viewport view = _device.Viewport;
-        int margin = (int)(view.Height * 0.025f);
-        int bar = (int)(view.Height * 0.075f);
+        // Sizes follow the smaller of the window's height and its width as a 16:9 window's height, so a very wide or very
+        // tall window does not stretch the bars.
+        float unit = Math.Min(view.Height, view.Width * 9f / 16f);
+        int margin = (int)(unit * 0.025f);
+        int bar = (int)(unit * 0.075f);
         int textSize = (int)(bar * 0.5f);
         int buttonWidth = (int)(view.Width * 0.15f);
         Rectangle Button(int x, int y) => new(x, y, buttonWidth, bar);
@@ -91,7 +100,7 @@ internal sealed class CollectionScene : IScene
         // The cards fill the space between the bars, as large as fits.
         int top = headerY + bar + margin;
         int bottom = footerY - margin;
-        int gap = (int)(view.Height * 0.02f);
+        int gap = (int)(unit * 0.02f);
         int columns = Math.Max(1, _settings.Columns), rows = Math.Max(1, _settings.Rows);
         float height = Math.Min((bottom - top - gap * (rows - 1)) / (float)rows,
             (view.Width - 2 * margin - gap * (columns - 1)) / (float)columns / CardAspect);
