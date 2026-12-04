@@ -26,7 +26,7 @@ public class KeywordTests
     /// <summary>The player's creatures attack once each, from a board set up by the test.</summary>
     private static List<AttackResult> Battle(Match match) => FinishTurn(match);
 
-    /// <summary>The shipped keywords are valid, one for each behaviour the engine names, and the engine does eight of them for now.</summary>
+    /// <summary>The shipped keywords are valid, one for each behaviour the engine names, and the engine does all of them.</summary>
     [Fact]
     public void TheShippedKeywordsAreDefinedForEveryBehaviour()
     {
@@ -35,7 +35,7 @@ public class KeywordTests
         Assert.Equal(Enum.GetNames<KeywordRule>().Order(), keywords.Keywords.Select(k => k.Name).Order());
         Assert.Equal(KeywordParameter.Color, keywords.Find("Ward")!.Parameter);
         Assert.Equal(KeywordParameter.Cost, keywords.Find("Revive")!.Parameter);
-        Assert.Equal(["Aerial", "Guardian", "Intercept", "Lifedrain", "Overrun", "Revive", "Swift", "Ward"],
+        Assert.Equal(Enum.GetNames<KeywordRule>().Order(),
             Enum.GetNames<KeywordRule>().Where(KeywordRules.IsDone).Order());
     }
 
@@ -68,7 +68,7 @@ public class KeywordTests
         Assert.Contains("takes a \"cost\"", Assert.Throws<InvalidDataException>(() => Check(Creature("C", 1, 1, null, new CardKeyword("Revive")))).Message);
         Assert.Contains("nothing but its name", Assert.Throws<InvalidDataException>(() => Check(Creature("D", 1, 1, null, new CardKeyword("Swift", "Red")))).Message);
         Assert.Contains("twice", Assert.Throws<InvalidDataException>(() => Check(Creature("E", 1, 1, null, new CardKeyword("Swift"), new CardKeyword("Swift")))).Message);
-        Assert.Contains("does not do yet", Assert.Throws<InvalidDataException>(() => Check(Creature("F", 1, 1, null, new CardKeyword("Quickstrike")))).Message);
+        Assert.False(KeywordRules.IsDone("Nonsense"));
         var spell = new CardDefinition("s", "S", Cost: 1, Type: CardType.Ritual, Damage: 1, Keywords: [new CardKeyword("Swift")]);
         Assert.Contains("not a creature", Assert.Throws<InvalidDataException>(() => Check(spell)).Message);
     }
@@ -152,6 +152,120 @@ public class KeywordTests
         Place(block, Side.Player, 0, Creature("Hitter", 2, 2));
         Place(block, Side.Opponent, 0, Creature("Wall", 0, 9, null, new CardKeyword("Guardian")));
         Assert.NotNull(Assert.Single(Battle(block)).Blocker);
+    }
+
+    private static GameRules Magic => MatchTests.Rules with { BlockersFightBack = true, AttackingTaps = true };
+
+    /// <summary>With blockers fighting back, as in Magic, both creatures deal damage and either may be destroyed.</summary>
+    [Fact]
+    public void BlockersDealDamageBack()
+    {
+        Match even = NewMatch(Magic);
+        Place(even, Side.Player, 0, Creature("A", 2, 2));
+        Place(even, Side.Opponent, 0, Creature("B", 2, 2));
+        AttackResult trade = Assert.Single(Battle(even));
+        Assert.True(trade.BlockerDestroyed);
+        Assert.True(trade.AttackerDestroyed);
+        Assert.Null(even[Side.Player].CardAt(0));
+
+        Match big = NewMatch(Magic);
+        Place(big, Side.Player, 0, Creature("A", 3, 3));
+        Place(big, Side.Opponent, 0, Creature("B", 1, 1));
+        AttackResult win = Assert.Single(Battle(big));
+        Assert.True(win.BlockerDestroyed);
+        Assert.False(win.AttackerDestroyed);
+        Assert.NotNull(big[Side.Player].CardAt(0));
+
+        // With the rule off only the attacker deals damage.
+        Match oneSided = NewMatch(MatchTests.Rules);
+        Place(oneSided, Side.Player, 0, Creature("A", 2, 2));
+        Place(oneSided, Side.Opponent, 0, Creature("B", 2, 2));
+        Assert.False(Assert.Single(Battle(oneSided)).AttackerDestroyed);
+    }
+
+    /// <summary>Quickstrike is Magic's first strike: the creature deals damage first, and a creature destroyed by it deals none.</summary>
+    [Fact]
+    public void QuickstrikeDealsDamageFirst()
+    {
+        CardDefinition quick = Creature("Quick", 2, 2, null, new CardKeyword("Quickstrike"));
+        CardDefinition plain = Creature("Plain", 2, 2);
+
+        Match attacks = NewMatch(Magic);
+        Place(attacks, Side.Player, 0, quick);
+        Place(attacks, Side.Opponent, 0, plain);
+        AttackResult first = Assert.Single(Battle(attacks));
+        Assert.True(first.BlockerDestroyed);
+        Assert.False(first.AttackerDestroyed);
+
+        Match blocks = NewMatch(Magic);
+        Place(blocks, Side.Player, 0, plain);
+        Place(blocks, Side.Opponent, 0, quick);
+        AttackResult second = Assert.Single(Battle(blocks));
+        Assert.True(second.AttackerDestroyed);
+        Assert.False(second.BlockerDestroyed);
+
+        Match both = NewMatch(Magic);
+        Place(both, Side.Player, 0, quick);
+        Place(both, Side.Opponent, 0, quick);
+        AttackResult together = Assert.Single(Battle(both));
+        Assert.True(together.AttackerDestroyed);
+        Assert.True(together.BlockerDestroyed);
+    }
+
+    /// <summary>Attacking taps a creature, so it cannot block; Alert is Magic's vigilance and keeps it untapped.</summary>
+    [Fact]
+    public void AttackingTapsUnlessAlert()
+    {
+        Match match = NewMatch(Magic);
+        Place(match, Side.Player, 0, Creature("Plain", 1, 9));
+        Place(match, Side.Player, 1, Creature("Alert", 1, 9, null, new CardKeyword("Alert")));
+        Place(match, Side.Opponent, 0, Creature("W", 0, 9));
+        Place(match, Side.Opponent, 1, Creature("W", 0, 9));
+        Battle(match);
+        Assert.True(match[Side.Player].Tired[0]);
+        Assert.False(match[Side.Player].Tired[1]);
+
+        // On the other side's turn a tired creature cannot block, so the attacker is not blocked.
+        Match turn = NewMatch(Magic);
+        Place(turn, Side.Player, 0, Creature("Hitter", 2, 2));
+        Place(turn, Side.Opponent, 0, Creature("Tired", 0, 9));
+        turn[Side.Opponent].Tired[0] = true;
+        AttackResult only = Assert.Single(Battle(turn));
+        Assert.Null(only.Blocker);
+        Assert.Equal(18, turn[Side.Opponent].Life);
+    }
+
+    /// <summary>Formation is Magic's banding: the band's side assigns the damage dealt to any of its members.</summary>
+    [Fact]
+    public void FormationLetsABandAssignDamage()
+    {
+        CardDefinition weak = Creature("Weak", 1, 1, null, new CardKeyword("Formation"));
+        CardDefinition tough = Creature("Tough", 0, 5, null, new CardKeyword("Formation"));
+        Match band = NewMatch(MatchTests.Rules);
+        Place(band, Side.Player, 0, Creature("Hitter", 3, 3));
+        Place(band, Side.Opponent, 0, weak);
+        Place(band, Side.Opponent, 1, tough);
+        AttackResult banded = Assert.Single(Battle(band));
+        Assert.False(banded.BlockerDestroyed);
+        Assert.NotNull(band[Side.Opponent].CardAt(0));
+
+        Match alone = NewMatch(MatchTests.Rules);
+        Place(alone, Side.Player, 0, Creature("Hitter", 3, 3));
+        Place(alone, Side.Opponent, 0, weak);
+        Assert.True(Assert.Single(Battle(alone)).BlockerDestroyed);
+
+        // One creature without Formation may join a band that has it; creatures with a gap between them are not a band.
+        Match plain = NewMatch(MatchTests.Rules);
+        Place(plain, Side.Player, 0, Creature("Hitter", 3, 3));
+        Place(plain, Side.Opponent, 0, weak);
+        Place(plain, Side.Opponent, 1, Creature("Wall", 0, 5));
+        Assert.False(Assert.Single(Battle(plain)).BlockerDestroyed);
+
+        Match apart = NewMatch(MatchTests.Rules);
+        Place(apart, Side.Player, 0, Creature("Hitter", 3, 3));
+        Place(apart, Side.Opponent, 0, Creature("Soft", 1, 1));
+        Place(apart, Side.Opponent, 2, tough);
+        Assert.True(Assert.Single(Battle(apart)).BlockerDestroyed);
     }
 
     /// <summary>Lifedrain gains the creature's side the damage it deals, to a creature or to a side.</summary>

@@ -41,3 +41,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 023 | 2026-12-04 | [Studio logo](023-studio-logo.md) | A still Shovelchick Games logo, 3 seconds, no music, replaces the animated intro in `Flow.json`; the animated intro is kept. |
 | 024 | 2026-12-04 | [Unlimited keywords](024-unlimited-keywords.md) | 2ED keywords mapped onto Unlimited cards (and their Alpha and Beta reprints): 14 cards now, the rest recorded for Stage B; three groups flagged. |
 | 025 | 2026-12-04 | [Aerial, Intercept, Guardian](025-aerial-intercept-guardian.md) | Three more keywords work and are on their Unlimited, Alpha and Beta cards; Formation, Quickstrike and Alert wait for a combat decision. |
+| 026 | 2026-12-04 | [Magic combat](026-magic-combat.md) | Blockers deal damage back and attackers tap (`blockersFightBack`, `attackingTaps`); Quickstrike, Alert and Formation work and are on all their cards. |

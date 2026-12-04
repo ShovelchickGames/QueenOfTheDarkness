@@ -16,7 +16,7 @@ public class MatchTests
         StartingLife: 20, BoardSlots: 5, OpeningHandSize: 7, MaxHandSize: 99, DeckSize: 40, MaxCopies: 40, ManaWellStart: 1,
         ManaWellIncrease: 1, CardsDrawnPerTurn: 1, CastingSpendsMana: false, FirstSide: FirstSide.Player,
         FirstSideDrawsOnFirstTurn: true, NewCardsCanAttack: true, DamageCarriesOver: false,
-        DamageSpellsTarget: SpellTarget.Enemy, BonusSpellsTarget: SpellTarget.Own, ExcessDamageHitsPlayer: false,
+        DamageSpellsTarget: SpellTarget.Enemy, BonusSpellsTarget: SpellTarget.Own, ExcessDamageHitsPlayer: false, BlockersFightBack: false, AttackingTaps: false,
         ManaRefills: ManaRefill.TurnEnd, DefenseBonusLasts: BonusDuration.UntilNextTurn, EmptyDeckLoses: true);
 
     /// <summary>Starts a game in which every card of a deck is the same.</summary>

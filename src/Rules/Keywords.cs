@@ -151,9 +151,10 @@ internal sealed record KeywordSettings(KeywordDefinition[] Keywords)
 /// <summary>What the engine does for each keyword.</summary>
 internal static class KeywordRules
 {
-    // Done so far; the rest are defined in the data, and a card may not have one until the engine does it.
+    // All of them are done; a keyword added to the data without one here is refused on a card until the engine does it.
     private static readonly HashSet<KeywordRule> Done = [KeywordRule.Swift, KeywordRule.Lifedrain, KeywordRule.Overrun,
-        KeywordRule.Ward, KeywordRule.Revive, KeywordRule.Aerial, KeywordRule.Intercept, KeywordRule.Guardian];
+        KeywordRule.Ward, KeywordRule.Revive, KeywordRule.Aerial, KeywordRule.Intercept, KeywordRule.Guardian, KeywordRule.Quickstrike, KeywordRule.Alert,
+        KeywordRule.Formation];
 
     /// <summary>Tells whether the engine does what a keyword says.</summary>
     /// <param name="name">The keyword's name.</param>

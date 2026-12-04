@@ -1294,6 +1294,12 @@ internal sealed class GameBoardScene : IScene
                 _cards.Draw(bounds, card, _match[side].DefenseAt(slot),
                     _match[side].Tired[slot] ? colors.Card.Spent : colors.Card.Face, ready: turn && !asleep);
             }
+            else if (_attack is { AttackerDestroyed: true } && _attack.Attacker == side && _attack.Slot == slot)
+            {
+                // An attacker destroyed by its blocker stays in view while the attack is shown.
+                _cards.Draw(bounds, _attack.Card, 0, colors.Card.Dimmed);
+                _rounded.Outline(_sprites, bounds, Style.Corners.Card, Style.Borders.Hit, colors.Hit);
+            }
             else if (_attack is { BlockerDestroyed: true } && _attack.Attacker != side && _attack.Slot == slot)
             {
                 // The card just destroyed stays in view while the attack is shown.

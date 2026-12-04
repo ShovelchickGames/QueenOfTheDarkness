@@ -161,9 +161,13 @@ internal sealed class PlayerState
 /// <param name="ExcessDamage">The damage beyond the blocker that went to the other side.</param>
 /// <param name="BlockerRevived">True if the blocker would have been destroyed, and was kept by paying for its Revive.</param>
 /// <param name="LifeGained">The life the attacker's side gained from the attack, from Lifedrain.</param>
+/// <param name="AttackerDestroyed">True if the blocker's damage sent the attacker to the discard pile.</param>
+/// <param name="AttackerRevived">True if the attacker would have been destroyed, and was kept by paying for its Revive.</param>
+/// <param name="BlockerLifeGained">The life the blocker's side gained from the blocker's damage, from Lifedrain.</param>
 internal sealed record AttackResult(
     Side Attacker, int Slot, CardDefinition Card, CardDefinition? Blocker, bool BlockerDestroyed,
-    int ExcessDamage = 0, bool BlockerRevived = false, int LifeGained = 0);
+    int ExcessDamage = 0, bool BlockerRevived = false, int LifeGained = 0, bool AttackerDestroyed = false,
+    bool AttackerRevived = false, int BlockerLifeGained = 0);
 
 /// <summary>A spell, as resolved.</summary>
 /// <param name="Caster">The side that cast it.</param>
@@ -584,6 +588,54 @@ internal sealed class Match
     }
 
     /// <summary>
+    /// Finds which of a side's creatures takes the damage aimed at a slot. A creature with Formation forms a band with
+    /// the creatures next to it that also have Formation and up to one next to it that does not, as Magic's banding does:
+    /// the damage dealt to any of them is assigned by their side, which gives it to the member that can best take it.
+    /// </summary>
+    /// <param name="side">The side the damage is aimed at.</param>
+    /// <param name="slot">The slot aimed at.</param>
+    /// <param name="source">The creature dealing the damage.</param>
+    /// <param name="attacking">True if the slot's side is the one attacking, so a band is made of its attackers.</param>
+    /// <returns>The slot that takes the damage: the slot aimed at unless it is in a band.</returns>
+    private int DamageTarget(PlayerState side, int slot, CardDefinition source, bool attacking)
+    {
+        bool InFight(int s) => side.Slots[s] is { } member
+            && (!attacking || (!member.Has(KeywordRule.Guardian) && (!side.Tired[s] || s < _nextAttackSlot)
+                && (!side.CastThisTurn[s] || CanAttackWhenCast(member))));
+        bool Banded(int s) => side.Slots[s]!.Has(KeywordRule.Formation);
+
+        var band = new List<int> { slot };
+        bool plainJoined = !Banded(slot);
+        bool grew = true;
+        while (grew)
+        {
+            grew = false;
+            foreach (int next in new[] { band.Min() - 1, band.Max() + 1 })
+            {
+                if (next < 0 || next >= Rules.BoardSlots || !InFight(next))
+                    continue;
+                if (Banded(next))
+                {
+                    band.Add(next);
+                    grew = true;
+                }
+                else if (!plainJoined && band.Any(Banded))
+                {
+                    band.Add(next);
+                    plainJoined = grew = true;
+                }
+            }
+        }
+
+        if (band.Count < 2 || !band.Any(Banded))
+            return slot;
+
+        // The side puts the damage where it is not lost: not on a creature that is protected from the source, and on the toughest.
+        return band.Where(member => !IsProtectedFrom(side.Slots[member]!, source)).DefaultIfEmpty(slot)
+            .OrderByDescending(side.DefenseAt).ThenBy(member => member).First();
+    }
+
+    /// <summary>
     /// Keeps a creature that would be destroyed if it has Revive and its side can pay for it, as Magic's regenerate does:
     /// the Mana is spent, its damage is removed, and it is tired. It may be paid again for each time it would be destroyed.
     /// </summary>
@@ -636,9 +688,9 @@ internal sealed class Match
                 continue;
             }
 
-            // A creature with Ward cannot be blocked by a creature of that colour.
+            // A creature with Ward cannot be blocked by a creature of that colour; a tired creature cannot block.
             CardDefinition? blocker = defender.Slots[slot];
-            if (blocker is not null && IsProtectedFrom(card, blocker))
+            if (blocker is not null && ((Rules.AttackingTaps && defender.Tired[slot]) || IsProtectedFrom(card, blocker)))
                 blocker = null;
 
             // A creature with Aerial can be blocked only by a creature with Aerial or Intercept, as Flying is blocked in Magic.
@@ -648,32 +700,91 @@ internal sealed class Match
                 blocker = null;
             }
 
-            bool destroyed = false, revived = false;
-            int excess = 0;
+            bool destroyed = false, revived = false, attackerDestroyed = false, attackerRevived = false;
+            int excess = 0, gained = 0, blockerGained = 0;
             if (blocker is null)
             {
                 defender.Life -= card.Attack;
+                gained = card.Has(KeywordRule.Lifedrain) ? card.Attack : 0;
                 if (defender.Life <= 0)
                     End(winner: Current);
             }
-            else if (!IsProtectedFrom(blocker, card))
+            else
             {
-                // The blocker takes the damage; with Overrun (or a rule that says so) what it cannot take goes on to its side.
-                int beyond = card.Attack - defender.DefenseAt(slot);
-                destroyed = Hit(defender, slot, card.Attack, card, out revived);
-                if ((destroyed || revived) && beyond > 0 && (Rules.ExcessDamageHitsPlayer || card.Has(KeywordRule.Overrun)))
+                // Combat damage as in Magic: creatures with Quickstrike deal theirs first; the rest deal theirs after, if still in the fight.
+                bool attackerFirst = card.Has(KeywordRule.Quickstrike);
+                bool blockerFirst = blocker.Has(KeywordRule.Quickstrike);
+                bool fights = Rules.BlockersFightBack;
+                bool attackerOut = false, blockerOut = false;
+
+                void AttackerStrikes()
                 {
-                    excess = beyond;
-                    defender.Life -= excess;
-                    if (defender.Life <= 0)
-                        End(winner: Current);
+                    if (IsProtectedFrom(blocker, card))
+                        return;
+
+                    gained += card.Has(KeywordRule.Lifedrain) ? card.Attack : 0;
+                    int target = DamageTarget(defender, slot, card, attacking: false);
+                    int beyond = card.Attack - defender.DefenseAt(target);
+                    bool down = Hit(defender, target, card.Attack, card, out bool saved);
+                    if (target != slot)
+                        return;
+
+                    destroyed = down;
+                    revived = saved;
+                    blockerOut = down || saved;
+                    if (blockerOut && beyond > 0 && (Rules.ExcessDamageHitsPlayer || card.Has(KeywordRule.Overrun)))
+                    {
+                        excess = beyond;
+                        defender.Life -= excess;
+                        if (defender.Life <= 0)
+                            End(winner: Current);
+                    }
                 }
+
+                void BlockerStrikes()
+                {
+                    if (IsProtectedFrom(card, blocker))
+                        return;
+
+                    if (blocker.Has(KeywordRule.Lifedrain))
+                    {
+                        blockerGained += blocker.Attack;
+                        defender.Life += blocker.Attack;
+                    }
+
+                    int target = DamageTarget(attacker, slot, blocker, attacking: true);
+                    bool down = Hit(attacker, target, blocker.Attack, blocker, out bool saved);
+                    if (target != slot)
+                        return;
+
+                    attackerDestroyed = down;
+                    attackerRevived = saved;
+                    attackerOut = down || saved;
+                }
+
+                bool attackerStrikesFirst = attackerFirst, blockerStrikesFirst = fights && blockerFirst;
+                if (attackerStrikesFirst)
+                    AttackerStrikes();
+                if (blockerStrikesFirst)
+                    BlockerStrikes();
+
+                // The rest deal their damage together, if they are still in the fight when this step begins.
+                bool attackerNext = !attackerStrikesFirst && !attackerOut;
+                bool blockerNext = fights && !blockerStrikesFirst && !blockerOut;
+                if (attackerNext)
+                    AttackerStrikes();
+                if (blockerNext)
+                    BlockerStrikes();
             }
 
-            // Lifedrain: the damage the creature deals also gains its side that much life; none was dealt to a creature that has Ward against it.
-            int gained = card.Has(KeywordRule.Lifedrain) && (blocker is null || !IsProtectedFrom(blocker, card)) ? card.Attack : 0;
             attacker.Life += gained;
-            return new AttackResult(Current, slot, card, blocker, destroyed, excess, revived, gained);
+
+            // Attacking taps the creature, unless it has Alert.
+            if (Rules.AttackingTaps && attacker.Slots[slot] == card && !card.Has(KeywordRule.Alert))
+                attacker.Tired[slot] = true;
+
+            return new AttackResult(Current, slot, card, blocker, destroyed, excess, revived, gained, attackerDestroyed,
+                attackerRevived, blockerGained);
         }
 
         if (StepPlayerPhases)

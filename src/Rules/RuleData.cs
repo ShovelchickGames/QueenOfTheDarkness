@@ -59,6 +59,14 @@ internal enum FirstSide
 /// <param name="FirstSide">The side that takes the first turn.</param>
 /// <param name="FirstSideDrawsOnFirstTurn">True if the first side draws on the first turn.</param>
 /// <param name="NewCardsCanAttack">True if a card can attack on the turn it is cast.</param>
+/// <param name="BlockersFightBack">
+/// True, as in Magic, if a blocker deals its damage to the attacker at the same time as the attacker deals its own
+/// (Quickstrike decides who goes first); false if only the attacker deals damage.
+/// </param>
+/// <param name="AttackingTaps">
+/// True, as in Magic, if a creature that attacks is tired until its side's next turn and a tired creature cannot block
+/// (Alert keeps an attacker untired); false if attacking costs nothing and a tired creature still blocks.
+/// </param>
 /// <param name="DamageCarriesOver">
 /// True if damage stays on a card until it is destroyed; false if only a single hit can destroy it.
 /// </param>
@@ -82,7 +90,9 @@ internal sealed record GameRules(
     bool ExcessDamageHitsPlayer,
     ManaRefill ManaRefills,
     BonusDuration DefenseBonusLasts,
-    bool EmptyDeckLoses);
+    bool EmptyDeckLoses,
+    bool BlockersFightBack = true,
+    bool AttackingTaps = true);
 
 /// <summary>Whose creatures a kind of spell is cast on.</summary>
 internal enum SpellTarget

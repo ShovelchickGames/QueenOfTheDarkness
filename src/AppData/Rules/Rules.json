@@ -18,5 +18,7 @@
   "excessDamageHitsPlayer": false,
   "manaRefills": "TurnEnd",
   "defenseBonusLasts": "UntilNextTurn",
-  "emptyDeckLoses": true
+  "emptyDeckLoses": true,
+  "blockersFightBack": true,
+  "attackingTaps": true
 }
