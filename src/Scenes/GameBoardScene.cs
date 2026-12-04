@@ -809,7 +809,6 @@ internal sealed class GameBoardScene : IScene
 
     private float ComputePortraitCentreY(Side side)
     {
-        float pictureRadiusOf(Side of) => RingRadii(of).Ring - Style.PortraitRing.Width / 2f;
         PanelStyle panel = Style.Panel;
         ManaBadge manaBox = Style.ManaBadge;
         LifeBadge badge = Style.LifeBadge;
@@ -820,15 +819,9 @@ internal sealed class GameBoardScene : IScene
         float lifeThickness = _manaFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
         float nameRoom = panel.GapBelowPortrait + _font.CapHeightFraction * panel.NameTextSize;
         Rectangle view = Visible();
-        // The player's portrait sits as far under the divider, at the top of its mana band, as the opponent's life
-        // band's foot is above it.
+        // The player's portrait lines up with its row of slots, as the opponent's does.
         if (side == Side.Player)
-        {
-            float opponentFoot = PortraitCentreY(Side.Opponent)
-                + Math.Max(RingRadii(Side.Opponent).Outer, pictureRadiusOf(Side.Opponent) + lifeThickness);
-            float playerHead = Math.Max(outerRadius, pictureRadius + manaThickness);
-            return SplitY() + (SplitY() - opponentFoot) + playerHead;
-        }
+            return PlayerSlotsTop() + Layout.SlotHeight / 2f;
 
         return side == Side.Opponent
             ? view.Top + panel.TopMargin + panel.NameInset + Math.Max(outerRadius, pictureRadius + manaThickness) + nameRoom
@@ -1581,8 +1574,8 @@ internal sealed class GameBoardScene : IScene
     /// <summary>The top of the opponent's slots, which are centred on its portrait.</summary>
     private int OpponentSlotsTop() => _opponentSlotsTop ??= (int)MathF.Round(PortraitCentreY(Side.Opponent) - Layout.SlotHeight / 2f);
 
-    /// <summary>The top of the player's slots: as far under the dividing line as the opponent's are above it, but leaving the hand its clearance.</summary>
-    private int PlayerSlotsTop() => _playerSlotsTop ??= BoardGeometry.PlayerSlotsTop(SplitY(), OpponentSlotsTop() + Layout.SlotHeight,
+    /// <summary>The top of the player's slots: as low as leaves the hand its clearance.</summary>
+    private int PlayerSlotsTop() => _playerSlotsTop ??= BoardGeometry.PlayerSlotsTop(
         Layout.SlotHeight, Visible().Bottom - (int)MathF.Round(HandCardHeight * Layout.HandShownFraction), Layout.HandClearance);
 
     /// <summary>
