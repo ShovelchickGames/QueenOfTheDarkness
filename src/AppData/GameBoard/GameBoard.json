@@ -133,7 +133,7 @@
     },
     "button": { "textSize": 24, "textMargin": 8 },
     "stack": { "cardWidth": 110, "cardHeight": 154, "step": 50 },
-    "endTurn": { "textSize": 15, "borderWidth": 1, "dimmedOpacityFraction": 0.4 },
+    "endTurn": { "textSize": 15, "borderWidth": 1, "dimmedOpacityFraction": 0.4, "orbitThickness": 2 },
     "float": {
       "liftSeconds": 0.15,
       "scale": 1.08,
@@ -155,7 +155,7 @@
       "fadeInSeconds": 0.5,
       "fadeOutSeconds": 0.5,
       "scale": 0.75,
-      "opacityFraction": 0.7,
+      "opacityFraction": 1.0,
       "pieces": [
         { "image": "GameBoard/Sleep/Cloud.png", "x": 0, "y": 2, "width": 118, "tiltDegrees": 0, "bob": 2, "phaseFraction": 0 },
         { "image": "GameBoard/Sleep/Puff.png", "x": 34, "y": -42, "width": 34, "tiltDegrees": 0, "bob": 3, "phaseFraction": 0.25 },

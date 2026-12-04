@@ -666,14 +666,7 @@ internal sealed class GameBoardScene : IScene
         DrawSlots(Side.Opponent);
         DrawSlots(Side.Player);
         DrawHand();
-        // The sleep animation is centred in the card's text box.
-        _sleep.Draw((side, slot) =>
-        {
-            Rectangle card = SlotBounds(side, slot);
-            FrameArea box = _frames.RulesBox;
-            float unit = card.Width / _frames.Width;
-            return new Vector2(card.X + (box.Left + box.Right) / 2 * unit, card.Y + (box.Top + box.Bottom) / 2 * unit);
-        });
+        _sleep.Draw((side, slot) => SlotBounds(side, slot).Center.ToVector2());
 
         DrawPhases();
         DrawEndTurn();
@@ -1060,7 +1053,7 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>
-    /// Draws the turn's phases across the board divider, with the current phase highlighted in gold.
+    /// Draws the turn's phases across the board divider.
     /// </summary>
     private void DrawPhases()
     {
@@ -1077,25 +1070,25 @@ internal sealed class GameBoardScene : IScene
             (string words, TurnPhase? phase) = phases[i];
             float width = PhaseWidth(words);
             float centerX = left + width / 2;
-            bool active = phase is not null && _match.Phase == phase;
-            Color color = active ? colors.Glow : colors.Text * style.InactiveOpacityFraction;
             if (_phaseIcons is { } icons && iconHeight > 0)
             {
                 Rectangle source = _phaseIconSources[i];
                 int iconWidth = Math.Max(1, (int)MathF.Round(iconHeight * (float)source.Width / source.Height));
                 var destination = new Rectangle((int)MathF.Round(centerX - iconWidth / 2f),
                     middleY - iconHeight / 2, iconWidth, iconHeight);
-                _sprites.Draw(icons, destination, source, color);
+                _sprites.Draw(icons, destination, source, Color.White);
             }
             else if (_phaseIcons is null)
             {
+                bool active = phase is not null && _match.Phase == phase;
+                Color color = active ? colors.Glow : colors.Text * style.InactiveOpacityFraction;
                 _font.DrawMiddle(_sprites, words, new Vector2(centerX, middleY), style.TextSize, color);
             }
             left += width;
             if (i < phases.Length - 1)
             {
                 _sprites.Draw(_arrowImage, new Vector2(left + style.Gap + PhaseSeparatorWidth / 2f, middleY),
-                    null, colors.Text * style.InactiveOpacityFraction, -MathHelper.PiOver2, separatorOrigin,
+                    null, colors.Text * style.InactiveOpacityFraction, MathHelper.PiOver2, separatorOrigin,
                     separatorScale, SpriteEffects.None, 0);
                 left += PhaseSpacing();
             }
@@ -1547,13 +1540,16 @@ internal sealed class GameBoardScene : IScene
         EndTurnStyle style = Style.EndTurn;
         Rectangle box = EndTurnBox();
         bool canEnd = CanEndTurn;
-        float strength = canEnd && !HasMoves ? 1 : style.DimmedOpacityFraction;
+        Color fill = canEnd ? colors.ButtonText : colors.Button * style.DimmedOpacityFraction;
+        Color ink = canEnd
+            ? (HasMoves ? Color.LightGray : Color.White)
+            : colors.ButtonText * style.DimmedOpacityFraction;
 
         int radius = Math.Clamp(Math.Max(style.CornerRadius, style.BorderWidth), 0, Math.Min(box.Width, box.Height) / 2);
-        _rounded.Fill(_sprites, box, radius, colors.Button * strength);
-        _rounded.Outline(_sprites, box, radius, style.BorderWidth, colors.ButtonText * strength);
+        _rounded.Fill(_sprites, box, radius, fill);
+        _rounded.Outline(_sprites, box, radius, style.BorderWidth, ink);
         Text(_settings.Text.EndTurn, box.Center.ToVector2(), style.TextSize,
-            colors.ButtonText * strength, box.Width - 2 * (style.BorderWidth + 4));
+            ink, box.Width - 2 * (style.BorderWidth + 4));
 
         if (!canEnd)
             return;
@@ -1566,7 +1562,7 @@ internal sealed class GameBoardScene : IScene
             float lap = head - i / 60f;
             Vector2 point = EndTurnBorderPoint(box, radius, style.BorderWidth, lap - MathF.Floor(lap));
             float fade = 1 - i / (float)segments;
-            _sprites.Draw(_pixel, point, null, colors.Glow * fade, 0, new Vector2(.5f), 2 + 3 * fade,
+            _sprites.Draw(_pixel, point, null, colors.Glow * fade, 0, new Vector2(.5f), style.OrbitThickness,
                 SpriteEffects.None, 0);
         }
     }

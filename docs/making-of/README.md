@@ -31,4 +31,5 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 013 | 2026-12-04 | [The player's title](013-player-title.md) | The player's title, if the character has one, shows under their name at half its size (`titleScale`). |
 | 014 | 2026-12-04 | [Larger phase icons](014-bigger-phase-icons.md) | Phase icons 26 to 32 (`iconSize`); the indicator is a 2-pixel outline with no fill. |
 | 015 | 2026-12-04 | [Cost circles and the title's weight](015-cost-circle-and-title-weight.md) | Cost circles are the card's colour or black in every view; digits centred with a 2-unit buffer; the title is regular weight. |
-| 016 | 2026-12-04 | [Sleep in the text box](016-sleep-in-the-text-box.md) | The sleep animation is centred on the rules box (`rulesBox` in `Card/Frames.json`). |
+| 016 | 2026-12-04 | [Sleep in the text box](016-sleep-in-the-text-box.md) | Centring the sleep animation on the rules box; reverted at the owner's request. |
+| 017 | 2026-12-04 | [End Turn light 1 unit thick](017-end-turn-orbit-thickness.md) | The light circling End Turn is `orbitThickness` 1 wide along its whole trail. |

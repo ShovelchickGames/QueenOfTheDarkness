@@ -709,7 +709,9 @@ internal sealed record StackStyle(int CardWidth, int CardHeight, int Step);
 /// <param name="BorderWidth">The border thickness in design pixels.</param>
 /// <param name="DimmedOpacityFraction">How strongly the button shows when it is dimmed.</param>
 /// <param name="CornerRadius">The corner radius in design pixels.</param>
-internal sealed record EndTurnStyle(int TextSize, int BorderWidth, float DimmedOpacityFraction, int CornerRadius = 4);
+/// <param name="OrbitThickness">The thickness, in design pixels, of the light that circles the button when the turn can be ended.</param>
+internal sealed record EndTurnStyle(int TextSize, int BorderWidth, float DimmedOpacityFraction, int CornerRadius = 4,
+    float OrbitThickness = 1);
 
 /// <summary>The end of game overlay.</summary>
 /// <param name="OverlayOpacityFraction">How strongly the board is shaded.</param>
@@ -1035,7 +1037,6 @@ internal sealed record LibrarySettings(string SetFolder, string[] OwnerFolders, 
 /// <param name="Stats">The attack and defense, centred.</param>
 /// <param name="ArtWindow">Where a card's art goes: the frame's picture window. The art fills it, cut at the sides or the top and bottom to fit.</param>
 /// <param name="Notch">The notch for a creature's numbers, which a spell's card fills in.</param>
-/// <param name="RulesBox">The text box of the rules and numbers, in frame units; the sleep animation is centred in it.</param>
 /// <param name="CostDisc">The disc and digit of a cost on a full card.</param>
 /// <param name="GlowColors">The colour of the glow round a card in hand that can be played, for each colour name that has a frame.</param>
 /// <param name="CostColors">The fill of the cost circle of a card that can be cast, for each colour name that has a frame. It is dark enough for the digits to read; a card that cannot be cast has <paramref name="BlockedCostColor"/>.</param>
@@ -1063,16 +1064,8 @@ internal sealed record CardFrameSettings(
     FrameLargeRules LargeRules,
     FrameWindow ArtWindow,
     FrameNotch Notch,
-    FrameArea RulesBox,
     FrameCostDisc CostDisc,
     FrameCompact Compact);
-
-/// <summary>A rectangle on the frame, in frame units.</summary>
-/// <param name="Left">The left edge.</param>
-/// <param name="Top">The top edge.</param>
-/// <param name="Right">The right edge.</param>
-/// <param name="Bottom">The bottom edge.</param>
-internal sealed record FrameArea(float Left, float Top, float Right, float Bottom);
 
 /// <summary>The cost circle of a full card, whose size and place follow from the cost's own size in frame units.</summary>
 /// <param name="RadiusFraction">The radius of the dark disc shown when the card cannot be played, as a part of the cost's size.</param>
