@@ -1596,7 +1596,17 @@ internal sealed class GameBoardScene : IScene
     private int HandCardHeight => BoardGeometry.HandCardHeight(Layout, HandCardWidth);
 
     /// <summary>The top of the opponent's slots, which are centred on its portrait.</summary>
-    private int OpponentSlotsTop() => _opponentSlotsTop ??= (int)MathF.Round(PortraitCentreY(Side.Opponent) - Layout.SlotHeight / 2f);
+    private int OpponentSlotsTop() => _opponentSlotsTop ??= 2 * SplitY() - PlayerSlotsTop() - Layout.SlotHeight;
+
+    /// <summary>Where the middle of a portrait's life band is, down the window: the band lies under the picture's edge.</summary>
+    /// <param name="side">The side the portrait is on.</param>
+    private float LifeBandCentreY(Side side)
+    {
+        (float ringRadius, _) = RingRadii(side);
+        LifeBadge badge = Style.LifeBadge;
+        float thickness = _manaFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
+        return PortraitCentreY(side) + ringRadius - Style.PortraitRing.Width / 2f + thickness / 2f;
+    }
 
     /// <summary>The top of the player's slots: as low as leaves the hand its clearance.</summary>
     private int PlayerSlotsTop() => _playerSlotsTop ??= BoardGeometry.PlayerSlotsTop(

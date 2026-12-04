@@ -26,3 +26,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 008 | 2026-12-04 | [Equal gaps from the divider](008-divider-gaps.md) | The player's portrait sits as far under the divider as the opponent's is above it, measured at the mana and life bands. |
 | 009 | 2026-12-04 | [Slots and portrait at the hand clearance](009-slots-at-hand-clearance.md) | The player's row and portrait sit exactly `handClearance` above the hand; the equal divider gaps end. |
 | 010 | 2026-12-04 | [The divider between the counters](010-divider-between-the-counters.md) | The divider is halfway between the opponent's life counter and the player's mana counter; `opponentFraction` is removed. |
+| 011 | 2026-12-04 | [The opponent's row moves up](011-opponent-row-up.md) | The opponent's slots end at the middle of the opponent's life counter. |
