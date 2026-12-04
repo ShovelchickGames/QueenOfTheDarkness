@@ -44,3 +44,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 026 | 2026-12-04 | [Magic combat](026-magic-combat.md) | Blockers deal damage back and attackers tap (`blockersFightBack`, `attackingTaps`); Quickstrike, Alert and Formation work and are on all their cards. |
 | 027 | 2026-12-04 | [Keyword text without Magic names](027-keyword-text-without-magic-names.md) | The reminder text of every keyword no longer starts with the Magic keyword name. |
 | 028 | 2026-12-04 | [Hand cards: keywords only, 12 px](028-hand-card-keywords-only.md) | Hand cards show keyword names without reminders; their rules text is 12 px at the 720-high board (`compact.rules`). |
+| 029 | 2026-12-04 | [Collection](029-collection.md) | A Collection button on the title screen opens a browser for the cards of each set (page, set, enlarge). |

@@ -2,6 +2,7 @@
 // 261204_documentation
 
 using QueenOfTheDarkness.Data;
+using QueenOfTheDarkness.Rules;
 using Xunit;
 
 namespace QueenOfTheDarkness.Tests;
