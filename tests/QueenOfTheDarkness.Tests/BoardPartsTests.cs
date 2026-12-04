@@ -59,6 +59,26 @@ public class BoardPartsTests
         Assert.NotEmpty(data.Load<InputSettings>("Game/Input.json").FullScreen.Chords!);
     }
 
+    /// <summary>The player's row mirrors the opponent's, but moves up when that would leave the hand too little room.</summary>
+    [Fact]
+    public void ThePlayersRowLeavesTheHandItsClearance()
+    {
+        // The 16:9 board: the mirror gives 351 and the slots would reach 590, over a hand that starts at 581.
+        Assert.Equal(330, BoardGeometry.PlayerSlotsTop(324, 297, 239, 581, 12));
+        // A board with room keeps the row's mirrored place; the Mac's full screen (830) is short of the clearance by 11.
+        Assert.Equal(440, BoardGeometry.PlayerSlotsTop(374, 297, 239, 691, 12));
+        Assert.Equal(451, BoardGeometry.PlayerSlotsTop(374, 297, 239, 710, 12));
+        // The shipped numbers leave the hand clear at every board height the data allows.
+        BoardSettings board = Board();
+        for (int height = board.DesignHeight; height <= board.MaxDesignHeight; height++)
+        {
+            int split = (int)MathF.Round(height * board.Layout.OpponentFraction);
+            int handTop = height - 139;
+            int top = BoardGeometry.PlayerSlotsTop(split, 297, board.Layout.SlotHeight, handTop, board.Layout.HandClearance);
+            Assert.True(top + board.Layout.SlotHeight + board.Layout.HandClearance <= handTop);
+        }
+    }
+
     /// <summary>The greatest height may not be below the board's own, and the shipped data is in range.</summary>
     [Fact]
     public void TheGreatestBoardHeightIsInRange()

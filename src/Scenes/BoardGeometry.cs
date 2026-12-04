@@ -42,6 +42,19 @@ internal static class BoardGeometry
         return Math.Clamp((int)MathF.Round((float)viewHeight * designWidth / viewWidth), minHeight, maxHeight);
     }
 
+    /// <summary>
+    /// The top of the player's slots: as far under the dividing line as the opponent's are above it, but no lower than
+    /// leaves the hand its clearance.
+    /// </summary>
+    /// <param name="split">The dividing line.</param>
+    /// <param name="opponentSlotsBottom">The bottom of the opponent's slots.</param>
+    /// <param name="slotHeight">A slot's height.</param>
+    /// <param name="handTop">The top of the hand's cards at rest.</param>
+    /// <param name="clearance">The least space between the bottom of the slots and the hand.</param>
+    /// <returns>The top of the player's slots.</returns>
+    public static int PlayerSlotsTop(int split, int opponentSlotsBottom, int slotHeight, int handTop, int clearance) =>
+        Math.Min(split + (split - opponentSlotsBottom), handTop - clearance - slotHeight);
+
     /// <summary>Converts a window position to design pixels.</summary>
     /// <param name="window">A position in the window.</param>
     /// <param name="scale">Window pixels per design pixel.</param>

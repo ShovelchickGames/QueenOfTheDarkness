@@ -283,15 +283,16 @@ internal sealed class CardRenderer
         }
         else
         {
-            if (_costBlocked)
             {
-                // A dark red circle on the frame's own, just inside its ring.
+                // A circle on the frame's own, just inside its ring: the blocked colour (black) for a card that cannot be
+                // cast, otherwise the card's own colour, which is the frame's plain colour beside the cost.
                 FrameCostDisc costDisc = _frames.CostDisc;
                 float radius = cost.Size * costDisc.RadiusFraction * scale;
                 Vector2 at = new(bounds.X + cost.X * scale, bounds.Y + (cost.Y - cost.Size * costDisc.RiseFraction) * scale);
                 var disc = new Rectangle((int)MathF.Round(at.X - radius), (int)MathF.Round(at.Y - radius),
                     (int)MathF.Round(2 * radius), (int)MathF.Round(2 * radius));
-                _rounded.Fill(_sprites, disc, disc.Width / 2, Multiply(frame.BlockedCostColor, tint));
+                Color fill = _costBlocked ? frame.BlockedCostColor : SampleFrame(art, _frames.Cost.X - _frames.Compact.CostCoverOffset, _frames.Cost.Y);
+                _rounded.Fill(_sprites, disc, disc.Width / 2, Multiply(fill, tint));
             }
 
             _cardFont.DrawCentred(_sprites, $"{card.Cost}",

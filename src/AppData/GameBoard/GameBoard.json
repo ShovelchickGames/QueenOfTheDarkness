@@ -43,6 +43,7 @@
     "slotHeight": 239,
     "slotGap": 12,
     "handShownFraction": 0.84,
+    "handClearance": 12,
     "handRaisedMargin": 0,
     "handHoverWidth": 270,
     "handHoverHeight": 378,

@@ -784,6 +784,7 @@ internal sealed record CardColors(
 /// <param name="SlotHeight">The height of a slot.</param>
 /// <param name="SlotGap">The space between slots.</param>
 /// <param name="HandShownFraction">How much of a card in hand shows at the window's lower edge.</param>
+/// <param name="HandClearance">The least space between the bottom of the player's slots and the top of the hand at rest; the player's row moves up to leave it.</param>
 /// <param name="HandRaisedMargin">The space under a card raised to be read.</param>
 /// <param name="HandHoverWidth">The width in screen pixels, whatever the window size, a card in hand grows to while it is raised.</param>
 /// <param name="HandHoverHeight">The height in screen pixels a raised card in hand grows to.</param>
@@ -810,6 +811,7 @@ internal sealed record BoardLayout(
     int SlotHeight,
     int SlotGap,
     float HandShownFraction,
+    int HandClearance,
     int HandRaisedMargin,
     int HandHoverWidth,
     int HandHoverHeight,
@@ -1033,7 +1035,7 @@ internal sealed record LibrarySettings(string SetFolder, string[] OwnerFolders, 
 /// <param name="BoostedColor">A creature's defense after a bonus.</param>
 /// <param name="SpentTint">Multiplies a sleeping card's colours.</param>
 /// <param name="DimmedTint">Multiplies the colours of a card that cannot be cast.</param>
-/// <param name="BlockedCostColor">The background of the cost circle of a card in hand that cannot be played.</param>
+/// <param name="BlockedCostColor">The background of the cost circle of a card in hand that cannot be played; a card that can be is the card's own colour.</param>
 /// <param name="Frames">The frame image file for each colour name.</param>
 /// <param name="Name">The card's name.</param>
 /// <param name="Cost">The cost, centred in its circle.</param>

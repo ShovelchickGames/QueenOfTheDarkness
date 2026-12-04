@@ -19,3 +19,5 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 001 | 2026-12-03 | [Setting up from The Lich King](001-setup.md) | The Lich King's engine and content come across under the new name. |
 | 002 | 2026-12-03 | [A taller board for taller screens](002-taller-board-for-taller-screens.md) | The board grows from 16:9 up to about 16:10 in a taller window, so a Mac's full screen has no bars; what is left is a surround from data. |
 | 003 | 2026-12-03 | [Keywords, stage A](003-keywords-stage-a.md) | The eleven official keywords are defined in data; Swift, Lifedrain, Overrun, Ward and Revive work, in Magic's way, and creatures show them on their cards. |
+| 004 | 2026-12-03 | [Cost circle colours](004-cost-circle-colours.md) | A card that cannot be cast has a black cost circle; one that can has the card's own colour. |
+| 005 | 2026-12-03 | [The hand no longer overlaps the player's slots](005-hand-clearance.md) | The player's row of slots moves up where it would leave the hand less than a clearance from `GameBoard.json`. |

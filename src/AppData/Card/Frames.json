@@ -6,7 +6,7 @@
   "boostedColor": "#7FD4FF",
   "spentTint": "#C8C8C8",
   "dimmedTint": "#808080",
-  "blockedCostColor": "#681313",
+  "blockedCostColor": "#000000",
   "frames": {
     "Purple": "Card/Frames/Purple.png",
     "Red": "Card/Frames/Red.png",

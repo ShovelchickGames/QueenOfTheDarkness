@@ -56,6 +56,7 @@ internal sealed class GameBoardScene : IScene
     // Positions that are the same all match, in design pixels; worked out when first asked and kept until the next match.
     private float? _columnX;
     private int _designHeight;
+    private int _reportedHeight;
     private int? _slotsLeft;
     private int? _opponentSlotsTop;
     private int? _playerSlotsTop;
@@ -601,6 +602,15 @@ internal sealed class GameBoardScene : IScene
     public void Draw()
     {
         _ = DesignHeight;
+        if (_reportedHeight != _designHeight)
+        {
+            _reportedHeight = _designHeight;
+            BoardDiagnostics.Say($"layout at board height {_designHeight}: split {SplitY()}; opponent slots {OpponentSlotsTop()} to "
+                + $"{OpponentSlotsTop() + Layout.SlotHeight}; player slots {PlayerSlotsTop()} to {PlayerSlotsTop() + Layout.SlotHeight}; "
+                + $"hand cards resting from {Visible().Bottom - (int)MathF.Round(HandCardHeight * Layout.HandShownFraction)} "
+                + $"({HandCardWidth}x{HandCardHeight}); board bottom {Visible().Bottom}");
+        }
+
         BoardColors colors = _settings.Colors;
         Viewport view = _device.Viewport;
         float scale = Fit().Scale;
@@ -1556,8 +1566,9 @@ internal sealed class GameBoardScene : IScene
     /// <summary>The top of the opponent's slots, which are centred on its portrait.</summary>
     private int OpponentSlotsTop() => _opponentSlotsTop ??= (int)MathF.Round(PortraitCentreY(Side.Opponent) - Layout.SlotHeight / 2f);
 
-    /// <summary>The top of the player's slots: as far under the dividing line as the opponent's are above it.</summary>
-    private int PlayerSlotsTop() => _playerSlotsTop ??= SplitY() + (SplitY() - (OpponentSlotsTop() + Layout.SlotHeight));
+    /// <summary>The top of the player's slots: as far under the dividing line as the opponent's are above it, but leaving the hand its clearance.</summary>
+    private int PlayerSlotsTop() => _playerSlotsTop ??= BoardGeometry.PlayerSlotsTop(SplitY(), OpponentSlotsTop() + Layout.SlotHeight,
+        Layout.SlotHeight, Visible().Bottom - (int)MathF.Round(HandCardHeight * Layout.HandShownFraction), Layout.HandClearance);
 
     /// <summary>
     /// The left edge of the rows of slots: they are centred across the space between the portraits' column and
