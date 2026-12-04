@@ -1,6 +1,7 @@
 {
   "name": "Unlimited",
   "code": "UNLT",
+  "icon": "Icon.png",
   "cards": [
     {"id": "UNLT-Bless_the_Pennant", "name": "Bless the Pennant", "cost": 1, "type": "Ritual", "defenseBonus": 2, "color": "White", "rarity": "Rare"},
     {"id": "UNLT-Soothe_the_Lantern", "name": "Soothe the Lantern", "cost": 4, "type": "Ritual", "heal": 8, "color": "White", "rarity": "Rare"},
