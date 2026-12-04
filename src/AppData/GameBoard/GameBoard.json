@@ -187,13 +187,13 @@
     "lifeGain": "+{amount}",
     "ellipsis": "...",
     "phases": [
-      { "label": "START", "during": null },
-      { "label": "DRAW", "during": null },
-      { "label": "MANA", "during": null },
+      { "label": "START", "during": "Start" },
+      { "label": "DRAW", "during": "Draw" },
+      { "label": "MANA", "during": "Mana" },
       { "label": "PRIMARY", "during": "Play" },
       { "label": "COMBAT", "during": "Battle" },
-      { "label": "SECONDARY", "during": null },
-      { "label": "CLEANUP", "during": null },
+      { "label": "SECONDARY", "during": "Secondary" },
+      { "label": "CLEANUP", "during": "Cleanup" },
       { "label": "END", "during": "End" }
     ],
     "discardPrompt": "Discard {count}",

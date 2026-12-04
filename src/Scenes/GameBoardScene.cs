@@ -82,6 +82,7 @@ internal sealed class GameBoardScene : IScene
     private readonly Texture2D? _phaseIcons;
     private readonly Rectangle[] _phaseIconSources = [];
     private readonly Point[][][] _phaseIconLoops = [];
+    private readonly bool[] _autoPhase;
     private readonly float _widestPhaseIcon;
     private readonly LifeChangeTracker _lifeChanges;
     private readonly SleepIcons _sleep;
@@ -102,6 +103,8 @@ internal sealed class GameBoardScene : IScene
         _data = data;
         _random = random ?? Random.Shared;
         _settings = data.Load<BoardSettings>("GameBoard/GameBoard.json").Validate("GameBoard/GameBoard.json");
+        _autoPhase = [.. _settings.Text.Phases.SkipLast(1)
+            .Select(phase => StateOf(phase) is not (TurnPhase.Play or TurnPhase.Secondary))];
         if (_settings.Style.Phases.IconAtlas is { } iconAtlas)
         {
             _phaseIcons = data.LoadTexture(device, iconAtlas);
@@ -178,7 +181,7 @@ internal sealed class GameBoardScene : IScene
         // Read once for both decks. Files are read again for every match, so edits to them show in the next one.
         CardSet library = _data.LoadSets();
         _match = new Match(rules, _data.LoadDeck(_setup.Player, rules, library), _data.LoadDeck(opponent, rules, library),
-            _random);
+            _random, stepPlayerPhases: true);
         _effects.Clear();
         _sleep.Fades.Clear();
         ForgetLayout();
@@ -223,10 +226,10 @@ internal sealed class GameBoardScene : IScene
     private BoardStyle Style => _settings.Style;
 
     /// <summary>True while the player is choosing cards to discard in the End phase.</summary>
-    private bool PlayerDiscarding => _match is { Current: Side.Player, Phase: TurnPhase.End };
+    private bool PlayerDiscarding => _match.Current == Side.Player && _match.MustDiscard > 0;
 
     /// <summary>True while the player may cast cards or end the turn.</summary>
-    private bool PlayersMove => _match is { Current: Side.Player, Phase: TurnPhase.Play };
+    private bool PlayersMove => _match.Current == Side.Player && _match.Casting;
 
     /// <inheritdoc/>
     public bool ResizableWindow => true;
@@ -247,6 +250,12 @@ internal sealed class GameBoardScene : IScene
         else if (_zoom is not null && (input.Clicked || input.QuitPressed))
         {
             _zoom = null;
+            input = input with { Clicked = false };
+        }
+
+        if (_zoom is null && _dragged is null && input.Clicked && _match.Phase != TurnPhase.Over
+            && TogglePhaseSeparator(_pointer))
+        {
             input = input with { Clicked = false };
         }
 
@@ -276,6 +285,7 @@ internal sealed class GameBoardScene : IScene
         else
         {
             // Interrupts may be cast on either side's turn, so the hand answers the pointer all the time.
+            TurnPhase previousPhase = _match.Phase;
             if (_dragged is { } hand)
             {
                 if (!input.Held)
@@ -288,8 +298,17 @@ internal sealed class GameBoardScene : IScene
 
             if (_match.Stack.Count > 0)
                 AdvanceStack(elapsed);
-            else if (!PlayersMove && _dragged is null && !PlayerDiscarding)
-                Pace(elapsed);
+            else if (_animation is null && _dragged is null && _match.Phase == previousPhase)
+            {
+                if (_match.Current == Side.Opponent || (_match.Phase == TurnPhase.Battle && !_match.CanAdvancePlayerPhase))
+                    Pace(elapsed);
+                else if (CanAdvancePhase && CurrentPhaseIndex() is int phase && _autoPhase[phase] && !HasMoves)
+                {
+                    _wait += elapsed;
+                    if (_wait >= TimeSpan.FromSeconds(.24))
+                        AdvancePlayerPhase();
+                }
+            }
         }
 
         return this;
@@ -327,13 +346,46 @@ internal sealed class GameBoardScene : IScene
             Layout.ZoomWidth, Layout.ZoomHeight);
     }
 
-    /// <summary>Handles the button going down on the End Turn button or a card in hand.</summary>
+    private bool TogglePhaseSeparator(Point pointer)
+    {
+        (float left, _) = PhaseStrip();
+        var phases = PhaseNames();
+        for (int i = 0; i < _autoPhase.Length; i++)
+        {
+            left += PhaseWidth(phases[i].Words);
+            if (PhaseSeparatorBox(left).Contains(pointer))
+            {
+                _autoPhase[i] = !_autoPhase[i];
+                _wait = TimeSpan.Zero;
+                return true;
+            }
+            left += PhaseSpacing();
+        }
+
+        return false;
+    }
+
+    /// <summary>Handles phase, turn, and hand controls.</summary>
     private void Press()
     {
         PlayerState player = _match[Side.Player];
 
-        // In the End phase a click on a card in hand discards it.
-        if (_match is { Phase: TurnPhase.End, Current: Side.Player })
+        if (NextPhaseBox().Contains(_pointer))
+        {
+            if (CanAdvancePhase)
+                AdvancePlayerPhase();
+            return;
+        }
+
+        if (OverEndTurn(_pointer))
+        {
+            if (CanEndTurn)
+                AdvancePlayerPhase();
+            return;
+        }
+
+        // During cleanup a click on a card in hand discards it.
+        if (PlayerDiscarding)
         {
             if (HandCardAt(_pointer) is { } discarded)
             {
@@ -354,15 +406,6 @@ internal sealed class GameBoardScene : IScene
         {
             _sortDescending = !_sortDescending;
             ApplySort(_sortStep - 1);
-            return;
-        }
-
-        if (CanEndTurn && OverEndTurn(_pointer))
-        {
-            _attack = null;
-            _spell = null;
-            _wait = TimeSpan.Zero;
-            _match.BeginBattle();
             return;
         }
 
@@ -608,6 +651,9 @@ internal sealed class GameBoardScene : IScene
 
         _wait = TimeSpan.Zero;
         _spell = null;
+        if (_match.AdvanceOpponentOpeningPhase())
+            return;
+
         if (_match.Phase == TurnPhase.End)
         {
             _attack = null;
@@ -672,6 +718,7 @@ internal sealed class GameBoardScene : IScene
         _sleep.Draw((side, slot) => SlotBounds(side, slot).Center.ToVector2());
 
         DrawPhases();
+        DrawNextPhase();
         DrawEndTurn();
         DrawSortButtons();
         DrawStack();
@@ -815,6 +862,15 @@ internal sealed class GameBoardScene : IScene
         (float left, float total) = PhaseStrip();
         return new Rectangle((int)MathF.Round(left + total + 2 * Style.Phases.Gap), SplitY() - box.Height / 2,
             box.Width, box.Height);
+    }
+
+    private Rectangle NextPhaseBox()
+    {
+        (float left, _) = PhaseStrip();
+        int width = Layout.EndTurnButton.Width + 14;
+        int height = Layout.EndTurnButton.Height;
+        return new Rectangle((int)MathF.Round(left - 2 * Style.Phases.Gap) - width, SplitY() - height / 2,
+            width, height);
     }
 
     /// <summary>
@@ -1095,8 +1151,8 @@ internal sealed class GameBoardScene : IScene
             left += width;
             if (i < phases.Length - 1)
             {
-                _sprites.Draw(_arrowImage, new Vector2(left + style.Gap + PhaseSeparatorWidth / 2f, middleY),
-                    null, colors.Text * style.InactiveOpacityFraction, MathHelper.PiOver2, separatorOrigin,
+                _sprites.Draw(_arrowImage, PhaseSeparatorBox(left).Center.ToVector2(),
+                    null, _autoPhase[i] ? Color.White : Color.Gray, MathHelper.PiOver2, separatorOrigin,
                     separatorScale, SpriteEffects.None, 0);
                 left += PhaseSpacing();
             }
@@ -1157,6 +1213,13 @@ internal sealed class GameBoardScene : IScene
 
     private float PhaseSpacing() => 2 * Style.Phases.Gap + PhaseSeparatorWidth;
 
+    private Rectangle PhaseSeparatorBox(float left)
+    {
+        int width = (int)PhaseSpacing();
+        const int height = 24;
+        return new Rectangle((int)MathF.Round(left), SplitY() - height / 2, width, height);
+    }
+
     /// <summary>Where the strip of phases starts, centred across the slots, and how long it is.</summary>
     /// <returns>The left edge and the length in design pixels.</returns>
     private (float Left, float Total) PhaseStrip() => _phaseStrip ??= ComputePhaseStrip();
@@ -1191,7 +1254,7 @@ internal sealed class GameBoardScene : IScene
             }
             else if (_match[side].CardAt(slot) is { } card)
             {
-                bool turn = _match.Current == side && _match.Phase == TurnPhase.Play;
+                bool turn = _match.Current == side && _match.Casting;
                 bool asleep = _match.IsAsleep(side, slot);
                 _cards.Draw(bounds, card, _match[side].DefenseAt(slot),
                     _match[side].Tired[slot] ? colors.Card.Spent : colors.Card.Face, ready: turn && !asleep);
@@ -1451,7 +1514,28 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>True while the player may end the turn.</summary>
-    private bool CanEndTurn => PlayersMove && _animation is null && _match.Stack.Count == 0;
+    private bool CanEndTurn => _match.Phase == TurnPhase.End && _match.CanAdvancePlayerPhase
+        && _animation is null && _dragged is null;
+
+    private bool CanAdvancePhase => CurrentPhaseIndex() is not null && _match.CanAdvancePlayerPhase
+        && _animation is null && _dragged is null;
+
+    private int? CurrentPhaseIndex()
+    {
+        var phases = PhaseNames();
+        for (int i = 0; i < _autoPhase.Length; i++)
+            if (phases[i].Phase == _match.Phase)
+                return i;
+        return null;
+    }
+
+    private void AdvancePlayerPhase()
+    {
+        _attack = null;
+        _spell = null;
+        _wait = TimeSpan.Zero;
+        _match.AdvancePlayerPhase();
+    }
 
     /// <summary>True while the player may still cast a card.</summary>
     private bool HasMoves => PlayersMove
@@ -1544,6 +1628,15 @@ internal sealed class GameBoardScene : IScene
     /// <param name="point">The point, in design pixels.</param>
     /// <returns>True if the point is inside the rectangle.</returns>
     private bool OverEndTurn(Point point) => EndTurnBox().Contains(point);
+
+    private void DrawNextPhase()
+    {
+        Rectangle box = NextPhaseBox();
+        EndTurnStyle style = Style.EndTurn;
+        Color ink = CanAdvancePhase ? Color.White : new Color(96, 96, 96);
+        _rounded.Outline(_sprites, box, style.CornerRadius, style.BorderWidth, ink);
+        Text("NEXT PHASE", box.Center.ToVector2(), style.TextSize, ink, box.Width - 10);
+    }
 
     /// <summary>Draws the sort direction arrow and the name of the sort.</summary>
     private void DrawSortButtons()

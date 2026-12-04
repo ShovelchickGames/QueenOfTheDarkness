@@ -66,6 +66,60 @@ public class MatchTests
         Assert.Equal(1, match[Side.Player].ManaWell);
     }
 
+    [Fact]
+    public void SteppedPlayerTurnWaitsForCombatAndCleanupBeforePassing()
+    {
+        var match = new Match(Rules with { MaxHandSize = 6 }, Enumerable.Repeat(Weak, 40),
+            Enumerable.Repeat(Weak, 40), new Random(1), stepPlayerPhases: true);
+
+        Assert.Equal(TurnPhase.Start, match.Phase);
+        Assert.Equal(7, match[Side.Player].Hand.Count);
+        match.AdvancePlayerPhase();
+        Assert.Equal(TurnPhase.Draw, match.Phase);
+        Assert.Equal(8, match[Side.Player].Hand.Count);
+        Assert.Equal(0, match[Side.Player].Mana);
+        match.AdvancePlayerPhase();
+        Assert.Equal(TurnPhase.Mana, match.Phase);
+        Assert.Equal(1, match[Side.Player].Mana);
+        match.AdvancePlayerPhase();
+        Assert.Equal(TurnPhase.Play, match.Phase);
+        match.AdvancePlayerPhase();
+        Assert.Equal(TurnPhase.Battle, match.Phase);
+        Assert.False(match.CanAdvancePlayerPhase);
+        Assert.Null(match.StepBattle());
+        Assert.True(match.CanAdvancePlayerPhase);
+        match.AdvancePlayerPhase();
+        Assert.Equal(TurnPhase.Secondary, match.Phase);
+        Assert.True(match.Cast(0, 0));
+        match.AdvancePlayerPhase();
+        Assert.Equal(TurnPhase.Cleanup, match.Phase);
+        Assert.False(match.CanAdvancePlayerPhase);
+        Assert.True(match.Discard(0));
+        Assert.Equal(TurnPhase.Cleanup, match.Phase);
+        match.AdvancePlayerPhase();
+        Assert.Equal(TurnPhase.End, match.Phase);
+        match.AdvancePlayerPhase();
+        Assert.Equal(Side.Opponent, match.Current);
+        Assert.Equal(TurnPhase.Play, match.Phase);
+    }
+
+    [Fact]
+    public void SteppedGameOpensAtStartWhenOpponentGoesFirst()
+    {
+        var match = new Match(Rules with { FirstSide = FirstSide.Opponent }, Enumerable.Repeat(Weak, 40),
+            Enumerable.Repeat(Weak, 40), new Random(1), stepPlayerPhases: true);
+
+        Assert.Equal(Side.Opponent, match.Current);
+        Assert.Equal(TurnPhase.Start, match.Phase);
+        Assert.False(match.CanAdvancePlayerPhase);
+        foreach (TurnPhase phase in new[] { TurnPhase.Draw, TurnPhase.Mana, TurnPhase.Play })
+        {
+            Assert.True(match.AdvanceOpponentOpeningPhase());
+            Assert.Equal(phase, match.Phase);
+        }
+        Assert.False(match.AdvanceOpponentOpeningPhase());
+    }
+
     /// <summary>Each Mana Well rises only on its owner's turns.</summary>
     [Fact]
     public void EachSidesWellRisesOnItsOwnTurns()

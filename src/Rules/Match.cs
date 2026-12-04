@@ -257,9 +257,23 @@ internal sealed class Match
 
     public void AdvancePlayerPhase()
     {
-        if (!CanAdvancePlayerPhase)
-            return;
+        if (CanAdvancePlayerPhase)
+            AdvancePhase();
+    }
 
+    /// <summary>Advances one opening phase when the opponent takes the first turn.</summary>
+    public bool AdvanceOpponentOpeningPhase()
+    {
+        if (Current != Side.Opponent || Phase is not (TurnPhase.Start or TurnPhase.Draw or TurnPhase.Mana)
+            || _stack.Count != 0)
+            return false;
+
+        AdvancePhase();
+        return true;
+    }
+
+    private void AdvancePhase()
+    {
         switch (Phase)
         {
             case TurnPhase.Start:
@@ -705,7 +719,7 @@ internal sealed class Match
         StartTurn();
     }
 
-    /// <summary>Raises the current side's Mana Well and draws, ending the game if it cannot draw.</summary>
+    /// <summary>Readies the current side and enters the opening phase when the board steps through it.</summary>
     private void StartTurn()
     {
         PlayerState side = this[Current];
@@ -713,8 +727,9 @@ internal sealed class Match
         Array.Clear(side.Tired);
         if (Rules.DefenseBonusLasts == BonusDuration.UntilNextTurn)
             EndBonuses(side);
-        Phase = StepPlayerPhases ? TurnPhase.Start : TurnPhase.Play;
-        if (!StepPlayerPhases)
+        bool showOpening = _stepPlayerPhases && (Current == Side.Player || _turnsStarted == 0);
+        Phase = showOpening ? TurnPhase.Start : TurnPhase.Play;
+        if (!showOpening)
         {
             RefillForTurn(side);
             DrawForTurn(side);
