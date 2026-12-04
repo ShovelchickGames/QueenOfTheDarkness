@@ -103,8 +103,7 @@ internal sealed class GameBoardScene : IScene
         _data = data;
         _random = random ?? Random.Shared;
         _settings = data.Load<BoardSettings>("GameBoard/GameBoard.json").Validate("GameBoard/GameBoard.json");
-        _autoPhase = [.. _settings.Text.Phases.SkipLast(1)
-            .Select(phase => StateOf(phase) is not (TurnPhase.Play or TurnPhase.Secondary))];
+        _autoPhase = new bool[Math.Max(0, _settings.Text.Phases.Length - 1)];
         if (_settings.Style.Phases.IconAtlas is { } iconAtlas)
         {
             _phaseIcons = data.LoadTexture(device, iconAtlas);
@@ -1135,8 +1134,10 @@ internal sealed class GameBoardScene : IScene
                 int iconWidth = Math.Max(1, (int)MathF.Round(iconHeight * (float)source.Width / source.Height));
                 var destination = new Rectangle((int)MathF.Round(centerX - iconWidth / 2f),
                     middleY - iconHeight / 2, iconWidth, iconHeight);
-                _sprites.Draw(icons, destination, source, Color.White);
-                if (phase == _match.Phase)
+                bool active = phase == _match.Phase;
+                Color ink = active ? Color.Lerp(colors.Glow, colors.ButtonText, .22f) : Color.White;
+                _sprites.Draw(icons, destination, source, ink);
+                if (active)
                 {
                     foreach (Point[] loop in _phaseIconLoops[i])
                         DrawPhaseLight(destination, source, loop);
