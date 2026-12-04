@@ -26,7 +26,7 @@ public class KeywordTests
     /// <summary>The player's creatures attack once each, from a board set up by the test.</summary>
     private static List<AttackResult> Battle(Match match) => FinishTurn(match);
 
-    /// <summary>The shipped keywords are valid, one for each behaviour the engine names, and the engine does five of them for now.</summary>
+    /// <summary>The shipped keywords are valid, one for each behaviour the engine names, and the engine does eight of them for now.</summary>
     [Fact]
     public void TheShippedKeywordsAreDefinedForEveryBehaviour()
     {
@@ -35,7 +35,7 @@ public class KeywordTests
         Assert.Equal(Enum.GetNames<KeywordRule>().Order(), keywords.Keywords.Select(k => k.Name).Order());
         Assert.Equal(KeywordParameter.Color, keywords.Find("Ward")!.Parameter);
         Assert.Equal(KeywordParameter.Cost, keywords.Find("Revive")!.Parameter);
-        Assert.Equal(["Lifedrain", "Overrun", "Revive", "Swift", "Ward"],
+        Assert.Equal(["Aerial", "Guardian", "Intercept", "Lifedrain", "Overrun", "Revive", "Swift", "Ward"],
             Enum.GetNames<KeywordRule>().Where(KeywordRules.IsDone).Order());
     }
 
@@ -68,7 +68,7 @@ public class KeywordTests
         Assert.Contains("takes a \"cost\"", Assert.Throws<InvalidDataException>(() => Check(Creature("C", 1, 1, null, new CardKeyword("Revive")))).Message);
         Assert.Contains("nothing but its name", Assert.Throws<InvalidDataException>(() => Check(Creature("D", 1, 1, null, new CardKeyword("Swift", "Red")))).Message);
         Assert.Contains("twice", Assert.Throws<InvalidDataException>(() => Check(Creature("E", 1, 1, null, new CardKeyword("Swift"), new CardKeyword("Swift")))).Message);
-        Assert.Contains("does not do yet", Assert.Throws<InvalidDataException>(() => Check(Creature("F", 1, 1, null, new CardKeyword("Aerial")))).Message);
+        Assert.Contains("does not do yet", Assert.Throws<InvalidDataException>(() => Check(Creature("F", 1, 1, null, new CardKeyword("Quickstrike")))).Message);
         var spell = new CardDefinition("s", "S", Cost: 1, Type: CardType.Ritual, Damage: 1, Keywords: [new CardKeyword("Swift")]);
         Assert.Contains("not a creature", Assert.Throws<InvalidDataException>(() => Check(spell)).Message);
     }
@@ -108,6 +108,50 @@ public class KeywordTests
             Assert.Equal(!swift, match.IsAsleep(Side.Player, 0));
             Assert.Equal(attacks, Battle(match).Count);
         }
+    }
+
+    /// <summary>Aerial is Magic's flying: only a creature with Aerial or Intercept can block it.</summary>
+    [Fact]
+    public void AerialCanBeBlockedOnlyByAerialOrIntercept()
+    {
+        CardDefinition flier = Creature("Flier", 2, 2, null, new CardKeyword("Aerial"));
+        foreach ((CardDefinition blocker, bool blocks) in new[]
+        {
+            (Creature("Ground", 0, 9), false),
+            (Creature("Other Flier", 0, 9, null, new CardKeyword("Aerial")), true),
+            (Creature("Reacher", 0, 9, null, new CardKeyword("Intercept")), true),
+        })
+        {
+            Match match = NewMatch();
+            Place(match, Side.Player, 0, flier);
+            Place(match, Side.Opponent, 0, blocker);
+            AttackResult only = Assert.Single(Battle(match));
+            Assert.Equal(blocks, only.Blocker is not null);
+            Assert.Equal(blocks ? 20 : 18, match[Side.Opponent].Life);
+        }
+
+        // A creature without Aerial is blocked by anything, and Intercept blocks it as well.
+        Match plain = NewMatch();
+        Place(plain, Side.Player, 0, Creature("Walker", 2, 2));
+        Place(plain, Side.Opponent, 0, Creature("Reacher", 0, 9, null, new CardKeyword("Intercept")));
+        Assert.NotNull(Assert.Single(Battle(plain)).Blocker);
+    }
+
+    /// <summary>Guardian is Magic's defender: the creature cannot attack, but it blocks.</summary>
+    [Fact]
+    public void GuardianCannotAttackButBlocks()
+    {
+        Match match = NewMatch();
+        Place(match, Side.Player, 0, Creature("Wall", 0, 9, null, new CardKeyword("Guardian")));
+        Place(match, Side.Player, 1, Creature("Wall", 3, 9, null, new CardKeyword("Guardian")));
+        Place(match, Side.Opponent, 0, Creature("Hitter", 1, 1));
+        Assert.Empty(Battle(match));
+        Assert.Equal(20, match[Side.Opponent].Life);
+
+        Match block = NewMatch();
+        Place(block, Side.Player, 0, Creature("Hitter", 2, 2));
+        Place(block, Side.Opponent, 0, Creature("Wall", 0, 9, null, new CardKeyword("Guardian")));
+        Assert.NotNull(Assert.Single(Battle(block)).Blocker);
     }
 
     /// <summary>Lifedrain gains the creature's side the damage it deals, to a creature or to a side.</summary>

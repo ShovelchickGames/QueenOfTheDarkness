@@ -153,7 +153,7 @@ internal static class KeywordRules
 {
     // Done so far; the rest are defined in the data, and a card may not have one until the engine does it.
     private static readonly HashSet<KeywordRule> Done = [KeywordRule.Swift, KeywordRule.Lifedrain, KeywordRule.Overrun,
-        KeywordRule.Ward, KeywordRule.Revive];
+        KeywordRule.Ward, KeywordRule.Revive, KeywordRule.Aerial, KeywordRule.Intercept, KeywordRule.Guardian];
 
     /// <summary>Tells whether the engine does what a keyword says.</summary>
     /// <param name="name">The keyword's name.</param>

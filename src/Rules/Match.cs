@@ -630,7 +630,7 @@ internal sealed class Match
         while (_nextAttackSlot < Rules.BoardSlots)
         {
             int slot = _nextAttackSlot++;
-            if (attacker.Slots[slot] is not { } card || attacker.Tired[slot]
+            if (attacker.Slots[slot] is not { } card || attacker.Tired[slot] || card.Has(KeywordRule.Guardian)
                 || (attacker.CastThisTurn[slot] && !CanAttackWhenCast(card)))
             {
                 continue;
@@ -640,6 +640,13 @@ internal sealed class Match
             CardDefinition? blocker = defender.Slots[slot];
             if (blocker is not null && IsProtectedFrom(card, blocker))
                 blocker = null;
+
+            // A creature with Aerial can be blocked only by a creature with Aerial or Intercept, as Flying is blocked in Magic.
+            if (blocker is not null && card.Has(KeywordRule.Aerial)
+                && !blocker.Has(KeywordRule.Aerial) && !blocker.Has(KeywordRule.Intercept))
+            {
+                blocker = null;
+            }
 
             bool destroyed = false, revived = false;
             int excess = 0;
