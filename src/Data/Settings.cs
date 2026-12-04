@@ -831,26 +831,24 @@ internal sealed record BoardLayout(
     ButtonBox PlayAgainButton,
     DeckPile Deck);
 
-/// <summary>Where the player's deck sits: left of the row of slots, under the player's name.</summary>
+/// <summary>Where the player's deck sits: right of the player's portrait, its bottom level with the bottom of the life counter.</summary>
 /// <param name="Width">The width of the deck's top card, in design pixels.</param>
 /// <param name="Height">The height of the deck's top card.</param>
-/// <param name="Gap">The space between the deck's right edge and the left edge of the first slot.</param>
-/// <param name="Top">The distance from the top of the player's slots to the top of the deck.</param>
-internal sealed record DeckPile(int Width, int Height, int Gap, int Top);
+/// <param name="Gap">The space between the portrait's outer ring and the nearest point of the deck.</param>
+internal sealed record DeckPile(int Width, int Height, int Gap);
 
 /// <summary>How the player's deck looks: a pile of face-down cards with the number of cards left on top.</summary>
 /// <param name="Back">The fill of a card's back.</param>
 /// <param name="Edge">The colour of a card's outline.</param>
-/// <param name="Pattern">The colour of the inner border and the round emblem on a card's back.</param>
+/// <param name="Pattern">The colour of the inner border on a card's back.</param>
 /// <param name="EdgeWidth">The thickness of a card's outline, in design pixels.</param>
 /// <param name="Inset">The space between the outline and the inner border.</param>
-/// <param name="Layers">The most cards shown in the pile, each under the one above; fewer cards in the deck show fewer layers.</param>
+/// <param name="LayerDegrees">The angle of each card of the pile, top card first, in degrees; the pile shows as many cards as this lists, and a deck of fewer cards shows fewer. The top card is level so that its number reads straight.</param>
 /// <param name="LayerStep">How far each layer under the top card is shifted up and to the left, in design pixels.</param>
-/// <param name="EmblemFraction">The width of the round emblem, as a fraction of the card's width.</param>
 /// <param name="TextSize">The size of the number of cards left.</param>
 /// <param name="TextColor">The colour of that number.</param>
-internal sealed record DeckStyle(Color Back, Color Edge, Color Pattern, int EdgeWidth, int Inset, int Layers, int LayerStep,
-    float EmblemFraction, int TextSize, Color TextColor);
+internal sealed record DeckStyle(Color Back, Color Edge, Color Pattern, int EdgeWidth, int Inset, float[] LayerDegrees, float LayerStep,
+    int TextSize, Color TextColor);
 
 /// <summary>The two controls that sort the player's hand, at the bottom of the screen, ending left of where the hand starts: the current sort's name, left-justified, which sorts again, and, right of it, an arrow that picks the direction.</summary>
 /// <param name="Height">The height of both controls, and the width of the arrow's space, in design pixels.</param>

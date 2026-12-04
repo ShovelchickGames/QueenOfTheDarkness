@@ -1674,13 +1674,26 @@ internal sealed class GameBoardScene : IScene
             box.TextSize, colors.Text);
     }
 
+    private const int DeckTextureScale = 6;
+    private Texture2D? _deckBack;
+
     /// <summary>Draws the player's deck: a pile of face-down cards, with the number left on the top one.</summary>
     private void DrawDeck()
     {
         DeckPile place = Layout.Deck;
         DeckStyle deck = Style.Deck;
-        int right = SlotsLeft() - place.Gap;
-        var top = new Rectangle(right - place.Width, PlayerSlotsTop() + place.Top, place.Width, place.Height);
+        // Its bottom edge is level with the bottom of the life counter, and it is as near the portrait's outer ring
+        // as the gap allows: the ring curves away, so the deck's nearest point is its upper left corner or its left edge.
+        (float ringRadius, float outerRadius) = RingRadii(Side.Player);
+        LifeBadge life = Style.LifeBadge;
+        float centreY = PortraitCentreY(Side.Player);
+        float lifeBottom = centreY + ringRadius - Style.PortraitRing.Width / 2f
+            + _manaFont.CapHeightFraction * life.TextSize + 2 * life.VerticalPadding;
+        float deckTop = MathF.Round(lifeBottom) - place.Height;
+        float across = MathF.Max(0, deckTop - centreY);
+        float reach = outerRadius + place.Gap;
+        float left = ColumnX() + MathF.Sqrt(MathF.Max(0, reach * reach - across * across));
+        var top = new Rectangle((int)MathF.Round(left), (int)deckTop, place.Width, place.Height);
         int cards = _match[Side.Player].Deck.Count;
         int radius = Style.Corners.Card;
         if (cards == 0)
@@ -1690,24 +1703,19 @@ internal sealed class GameBoardScene : IScene
             return;
         }
 
-        // Each card under the top one shows a little further up and to the left, deepest first.
-        int layers = Math.Min(cards, deck.Layers);
+        // Each card under the top one is a little further up and to the left, at its own angle, deepest first.
+        _deckBack ??= DeckBack.Create(_device, deck, place.Width, place.Height, radius, DeckTextureScale);
+        int layers = Math.Min(cards, deck.LayerDegrees.Length);
+        var origin = new Vector2(_deckBack.Width / 2f, _deckBack.Height / 2f);
         for (int layer = layers - 1; layer >= 0; layer--)
         {
-            Rectangle area = top;
-            area.Offset(-layer * deck.LayerStep, -layer * deck.LayerStep);
-            _rounded.Fill(_sprites, area, radius, deck.Back);
-            _rounded.Outline(_sprites, area, radius, deck.EdgeWidth, deck.Edge);
+            Vector2 middle = top.Center.ToVector2() - new Vector2(layer * deck.LayerStep);
+            _sprites.Draw(_deckBack, middle, null, Color.White, MathHelper.ToRadians(deck.LayerDegrees[layer]), origin,
+                1f / DeckTextureScale, SpriteEffects.None, 0);
         }
 
-        // The back of the top card: an inner border and a round emblem with the number of cards left.
-        var inner = new Rectangle(top.X + deck.Inset, top.Y + deck.Inset, top.Width - 2 * deck.Inset, top.Height - 2 * deck.Inset);
-        _rounded.Outline(_sprites, inner, Math.Max(1, radius - deck.Inset / 2), 1, deck.Pattern);
-        int emblem = (int)MathF.Round(place.Width * deck.EmblemFraction);
-        var round = new Rectangle(top.Center.X - emblem / 2, top.Center.Y - emblem / 2, emblem, emblem);
-        _rounded.Fill(_sprites, round, emblem / 2, deck.Back);
-        _rounded.Outline(_sprites, round, emblem / 2, 1, deck.Pattern);
-        _font.DrawInkedIn(_sprites, $"{cards}", top.Center.ToVector2(), deck.TextSize, deck.TextColor, emblem / 2f - 4);
+        _font.DrawInkedIn(_sprites, $"{cards}", top.Center.ToVector2(), deck.TextSize, deck.TextColor,
+            place.Width / 2f - deck.Inset - 3);
     }
 
     /// <summary>Draws End Turn with a light that travels around the border when the turn can end.</summary>
