@@ -395,7 +395,14 @@ internal sealed record BoardStyle(
 /// <param name="Seconds">How long one card takes.</param>
 /// <param name="StartScale">The card's size when it leaves the portrait, as a fraction of its size in the hand.</param>
 /// <param name="StaggerSeconds">The wait between the starts of cards drawn together.</param>
-internal sealed record DrawFlightStyle(float Seconds, float StartScale, float StaggerSeconds);
+/// <param name="HalfTurns">How many half turns the card flips about its upright axis on the way: it leaves face down and lands face up, so an odd number.</param>
+/// <param name="TumbleDegrees">The most the card swings about its middle, in degrees, early in the flight; the swing dies away before it lands.</param>
+/// <param name="TiltFraction">How much the card's height is foreshortened in mid-flight, as if it also pitched, from 0 to 1.</param>
+/// <param name="BackColor">The fill of the card's back, shown while it is face down.</param>
+/// <param name="BackEdge">The colour of the back's outline.</param>
+/// <param name="BackPattern">The colour of the inner border of the back.</param>
+internal sealed record DrawFlightStyle(float Seconds, float StartScale, float StaggerSeconds, int HalfTurns, float TumbleDegrees,
+    float TiltFraction, Color BackColor, Color BackEdge, Color BackPattern);
 
 /// <summary>
 /// What shows when a side's life changes: "-3" or "+3" at the right of its life band, fading in, staying and

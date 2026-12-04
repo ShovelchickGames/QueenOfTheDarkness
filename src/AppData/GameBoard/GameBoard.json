@@ -132,7 +132,7 @@
       "readyDrop": 3
     },
     "button": { "textSize": 24, "textMargin": 8 },
-    "drawFlight": { "seconds": 0.5, "startScale": 0.3, "staggerSeconds": 0.15 },
+    "drawFlight": { "seconds": 0.8, "startScale": 0.3, "staggerSeconds": 0.2, "halfTurns": 3, "tumbleDegrees": 35, "tiltFraction": 0.2, "backColor": "#2A4A52", "backEdge": "#F0EADB", "backPattern": "#8FB3B8" },
     "stack": { "cardWidth": 110, "cardHeight": 154, "step": 50 },
     "endTurn": { "textSize": 15, "borderWidth": 1, "orbitThickness": 4 },
     "float": {

@@ -1407,12 +1407,29 @@ internal sealed class GameBoardScene : IScene
             var size = new Point((int)MathF.Round(rest.Width * grown), (int)MathF.Round(rest.Height * grown));
             var bounds = new Rectangle((int)MathF.Round(middle.X - size.X / 2f), (int)MathF.Round(middle.Y - size.Y / 2f),
                 size.X, size.Y);
-            float angle = Fan(index, count).Angle * t;
-            if (MathF.Abs(angle) < 1e-4f)
-                DrawHandCard(index, bounds);
-            else
-                DrawTurnedHandCard(index, bounds, angle);
+            // A flip about the card's upright axis, from its back to its face, slowing as it lands: the width shows as
+            // the cosine of the flip, and a negative one is the back. A swing about its middle dies away, and it
+            // foreshortens in height as if it also pitched.
+            float flip = MathF.PI + MathF.PI * style.HalfTurns * (1 - (1 - t) * (1 - t));
+            float swing = MathHelper.ToRadians(style.TumbleDegrees) * MathF.Sin(2 * MathF.PI * t) * (1 - t);
+            float angle = Fan(index, count).Angle * t + swing;
+            float across = MathF.Cos(flip);
+            float down = 1 - style.TiltFraction * MathF.Sin(MathF.PI * t);
+            DrawTurnedHandCard(index, bounds, angle, Math.Max(MathF.Abs(across), 0.02f), down, across < 0);
         }
+    }
+
+    /// <summary>Draws the back of a card: a rounded card with an outline and an inner border.</summary>
+    /// <param name="bounds">Where the card is, in design pixels.</param>
+    private void DrawCardBack(Rectangle bounds)
+    {
+        DrawFlightStyle style = Style.DrawFlight;
+        int radius = Style.Corners.Card;
+        _rounded.Fill(_sprites, bounds, radius, style.BackColor);
+        _rounded.Outline(_sprites, bounds, radius, 1, style.BackEdge);
+        int inset = Math.Max(2, bounds.Width / 16);
+        var inner = new Rectangle(bounds.X + inset, bounds.Y + inset, bounds.Width - 2 * inset, bounds.Height - 2 * inset);
+        _rounded.Outline(_sprites, inner, Math.Max(1, radius - inset / 2), 1, style.BackPattern);
     }
 
     /// <summary>
@@ -1423,7 +1440,10 @@ internal sealed class GameBoardScene : IScene
     /// <param name="index">The card's position in the hand.</param>
     /// <param name="bounds">Where the card is, before it is turned, in design pixels.</param>
     /// <param name="angle">The turn in radians, clockwise, about the card's centre.</param>
-    private void DrawTurnedHandCard(int index, Rectangle bounds, float angle)
+    /// <param name="across">How much of its width shows, from 0 to 1: a card flipping about its upright axis.</param>
+    /// <param name="down">How much of its height shows, from 0 to 1.</param>
+    /// <param name="back">True to draw the card's back instead of its face.</param>
+    private void DrawTurnedHandCard(int index, Rectangle bounds, float angle, float across = 1, float down = 1, bool back = false)
     {
         const int Oversample = 4;
         (float scale, Vector2 offset) = Fit();
@@ -1455,11 +1475,15 @@ internal sealed class GameBoardScene : IScene
         _sprites.End();
         _device.SetRenderTarget(_handPictures[0]);
         _device.Clear(Color.Transparent);
-        Matrix turned = Matrix.CreateTranslation(-bounds.Center.X, -bounds.Center.Y, 0) * Matrix.CreateRotationZ(angle)
+        Matrix turned = Matrix.CreateTranslation(-bounds.Center.X, -bounds.Center.Y, 0) * Matrix.CreateScale(across, down, 1)
+            * Matrix.CreateRotationZ(angle)
             * Matrix.CreateScale(pixels, pixels, 1) * Matrix.CreateTranslation(within.X, within.Y, 0);
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: turned);
         SetTextTransform(turned);
-        DrawHandCard(index, bounds);
+        if (back)
+            DrawCardBack(bounds);
+        else
+            DrawHandCard(index, bounds);
         _sprites.End();
 
         // Halve twice, so every pixel of the small picture is the average of a block of the big one.
