@@ -691,13 +691,11 @@ internal sealed class GameBoardScene : IScene
         }
     }
 
-    /// <summary>Scales a portrait to its design size, with a smaller portrait for the opponent.</summary>
-    private float PortraitScale(Side side)
-    {
-        Texture2D portrait = _sides[side].Portrait;
-        float size = Layout.PortraitSize * (side == Side.Opponent ? .9f : 1f);
-        return size / Math.Max(portrait.Width, portrait.Height);
-    }
+    /// <summary>The portrait's design size, reduced for the opponent.</summary>
+    /// <param name="side">The side the portrait is on.</param>
+    private int PortraitSize(Side side) => side == Side.Opponent
+        ? (int)MathF.Round(Layout.PortraitSize * .9f)
+        : Layout.PortraitSize;
 
     /// <summary>The radii of a portrait's coloured ring's middle line and of its outer edge.</summary>
     /// <param name="side">The side the portrait is on.</param>
@@ -705,7 +703,9 @@ internal sealed class GameBoardScene : IScene
     private (float Ring, float Outer) RingRadii(Side side)
     {
         PortraitRing ring = Style.PortraitRing;
-        float art = (int)MathF.Round(ArtWidth(_sides[side].Portrait) * PortraitScale(side));
+        Texture2D portrait = _sides[side].Portrait;
+        float scale = (float)PortraitSize(side) / Math.Max(portrait.Width, portrait.Height);
+        float art = (int)MathF.Round(ArtWidth(portrait) * scale);
         return (art / 2f + ring.Width / 2f, art / 2f + ring.Width + ring.OuterWidth);
     }
 
@@ -841,7 +841,8 @@ internal sealed class GameBoardScene : IScene
         bool top = side == Side.Opponent;
         PortraitRing ring = Style.PortraitRing;
         LifeBadge badge = Style.LifeBadge;
-        float scale = PortraitScale(side);
+        int size = PortraitSize(side);
+        float scale = (float)size / Math.Max(portrait.Width, portrait.Height);
         int art = (int)MathF.Round(ArtWidth(portrait) * scale);
         (float ringRadius, float outerRadius) = RingRadii(side);
         // The portraits sit in the window's corners, the same space from each edge to the farthest of the
