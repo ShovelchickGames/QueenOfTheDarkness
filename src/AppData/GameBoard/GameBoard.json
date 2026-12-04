@@ -38,7 +38,6 @@
     "zoomGlow": "#FFFFFF"
   },
   "layout": {
-    "opponentFraction": 0.4,
     "slotWidth": 171,
     "slotHeight": 239,
     "slotGap": 12,

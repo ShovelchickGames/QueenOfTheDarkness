@@ -60,6 +60,7 @@ internal sealed class GameBoardScene : IScene
     private int? _slotsLeft;
     private int? _opponentSlotsTop;
     private int? _playerSlotsTop;
+    private int? _splitY;
     private readonly float?[] _portraitCentreY = new float?[2];
     private (string Words, TurnPhase? Phase)[]? _phaseNames;
     private (float Left, float Total)? _phaseStrip;
@@ -171,6 +172,7 @@ internal sealed class GameBoardScene : IScene
         _slotsLeft = null;
         _opponentSlotsTop = null;
         _playerSlotsTop = null;
+        _splitY = null;
         Array.Clear(_portraitCentreY);
         _phaseNames = null;
         _phaseStrip = null;
@@ -746,7 +748,29 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>Where the opponent's side ends and the player's begins, in design pixels.</summary>
-    private int SplitY() => (int)MathF.Round(DesignHeight * Layout.OpponentFraction);
+    private int SplitY() => _splitY ??= ComputeSplitY();
+
+    /// <summary>
+    /// The dividing line: halfway between the foot of the opponent's life counter and the top of the player's mana
+    /// counter, so neither side crowds it.
+    /// </summary>
+    private int ComputeSplitY()
+    {
+        float opponentFoot = PortraitCentreY(Side.Opponent) + BandReach(Side.Opponent, Style.LifeBadge.TextSize, Style.LifeBadge.VerticalPadding);
+        float playerHead = PortraitCentreY(Side.Player) - BandReach(Side.Player, Style.ManaBadge.TextSize, Style.ManaBadge.VerticalPadding);
+        return (int)MathF.Round((opponentFoot + playerHead) / 2f);
+    }
+
+    /// <summary>How far a portrait's ring, or a band of numbers on its picture's edge, reaches from the portrait's centre.</summary>
+    /// <param name="side">The side the portrait is on.</param>
+    /// <param name="textSize">The band's text size.</param>
+    /// <param name="verticalPadding">The band's padding above and below its numbers.</param>
+    private float BandReach(Side side, float textSize, float verticalPadding)
+    {
+        (float ringRadius, float outerRadius) = RingRadii(side);
+        float pictureRadius = ringRadius - Style.PortraitRing.Width / 2f;
+        return Math.Max(outerRadius, pictureRadius + _manaFont.CapHeightFraction * textSize + 2 * verticalPadding);
+    }
 
     /// <summary>The round End Turn button, just after the strip of phases, on the line between the two sides.</summary>
     /// <returns>Where the button is, in design pixels.</returns>

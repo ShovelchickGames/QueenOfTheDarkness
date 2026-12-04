@@ -779,7 +779,6 @@ internal sealed record CardColors(
     Color CreatureAccent, Color SpellAccent, Color Ready, Color Selected, Color Damaged, Color Boosted);
 
 /// <summary>Sizes and positions on the board, in design pixels.</summary>
-/// <param name="OpponentFraction">The part of the board's height, from the top, that is the opponent's side; the player has the rest.</param>
 /// <param name="SlotWidth">The width of a slot.</param>
 /// <param name="SlotHeight">The height of a slot.</param>
 /// <param name="SlotGap">The space between slots.</param>
@@ -807,7 +806,6 @@ internal sealed record CardColors(
 /// <param name="HandSortButton">The small round button that sorts the player's hand.</param>
 /// <param name="PlayAgainButton">The Play Again button.</param>
 internal sealed record BoardLayout(
-    float OpponentFraction,
     int SlotWidth,
     int SlotHeight,
     int SlotGap,
