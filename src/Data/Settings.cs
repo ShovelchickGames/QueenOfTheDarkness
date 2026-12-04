@@ -802,6 +802,7 @@ internal sealed record CardColors(
 /// <param name="OpponentCastY">Where the opponent's spells leave from, down.</param>
 /// <param name="SidePanelWidth">The width of that column.</param>
 /// <param name="PortraitSize">The width and height of a portrait.</param>
+/// <param name="OpponentPortraitFraction">The opponent's portrait as a fraction of <paramref name="PortraitSize"/>.</param>
 /// <param name="EndTurnButton">The End Turn button, in the window's lower right corner.</param>
 /// <param name="HandSortButton">The small round button that sorts the player's hand.</param>
 /// <param name="PlayAgainButton">The Play Again button.</param>
@@ -829,6 +830,7 @@ internal sealed record BoardLayout(
     int OpponentCastY,
     int SidePanelWidth,
     int PortraitSize,
+    float OpponentPortraitFraction,
     EndTurnButtonBox EndTurnButton,
     HandSortButtonBox HandSortButton,
     ButtonBox PlayAgainButton);

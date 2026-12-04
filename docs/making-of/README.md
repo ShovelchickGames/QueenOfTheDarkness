@@ -23,3 +23,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 005 | 2026-12-03 | [The hand no longer overlaps the player's slots](005-hand-clearance.md) | The player's row of slots moves up where it would leave the hand less than a clearance from `GameBoard.json`. |
 | 006 | 2026-12-04 | [The board keeps one height](006-fixed-board-height.md) | Extra window height is margins, not a wider gap; `maxDesignHeight` is 720. |
 | 007 | 2026-12-04 | [The player's side is 5% larger](007-bigger-player-side.md) | `opponentFraction` 0.45 to 0.4225, so the player's half has 57.75% of the height. |
+| 008 | 2026-12-04 | [Equal gaps from the divider](008-divider-gaps.md) | The player's portrait sits as far under the divider as the opponent's is above it, measured at the mana and life bands. |

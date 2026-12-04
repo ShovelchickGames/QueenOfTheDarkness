@@ -38,7 +38,7 @@
     "zoomGlow": "#FFFFFF"
   },
   "layout": {
-    "opponentFraction": 0.4225,
+    "opponentFraction": 0.45,
     "slotWidth": 171,
     "slotHeight": 239,
     "slotGap": 12,
@@ -61,6 +61,7 @@
     "opponentCastY": 0,
     "sidePanelWidth": 220,
     "portraitSize": 212,
+    "opponentPortraitFraction": 0.846,
     "endTurnButton": { "width": 63, "height": 63 },
     "handSortButton": { "height": 18, "offsetX": 6, "bottomMargin": 8, "gap": 2, "textSize": 12, "padding": 4, "triangleSize": 10, "order": [ "Name", "Color", "Cost", "Type", "Attack", "Defense", "Rarity" ] },
     "playAgainButton": { "x": 540, "y": 420, "width": 200, "height": 60 }

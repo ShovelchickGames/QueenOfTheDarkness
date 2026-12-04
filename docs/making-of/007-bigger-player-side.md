@@ -20,6 +20,14 @@ The owner asked for the player's side of the board to be 5% larger.
 
 The owner asked for 3% more on top (`opponentFraction` 0.4052), then asked to revert that step. The value is back at 0.4225.
 
+## Third step: 60% and a smaller opponent portrait
+
+The owner asked for the player's side to be exactly 60%, so `opponentFraction` is 0.4, and the opponent's portrait 6% smaller. Its size was 0.9 of the player's, fixed in code; it is now `opponentPortraitFraction` in `GameBoard.json`, 0.846 (0.9 times 0.94).
+
+## Fourth step: 55/45, reverted, then set again
+
+The owner asked for the board split 55/45 (`opponentFraction` 0.45), then asked to revert it. The value went back to 0.4 (the player has 60%), and then the owner asked for 55/45 again, so it is 0.45 now. The smaller opponent portrait (0.846) and the equal divider gaps of chapter 008 stay.
+
 ## Verification
 
 Build and tests pass. **Not verified:** on screen, including whether the opponent's row, the portraits and the phase strip still look right at the higher line.

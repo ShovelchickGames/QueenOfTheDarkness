@@ -608,7 +608,8 @@ internal sealed class GameBoardScene : IScene
             BoardDiagnostics.Say($"layout at board height {_designHeight}: split {SplitY()}; opponent slots {OpponentSlotsTop()} to "
                 + $"{OpponentSlotsTop() + Layout.SlotHeight}; player slots {PlayerSlotsTop()} to {PlayerSlotsTop() + Layout.SlotHeight}; "
                 + $"hand cards resting from {Visible().Bottom - (int)MathF.Round(HandCardHeight * Layout.HandShownFraction)} "
-                + $"({HandCardWidth}x{HandCardHeight}); board bottom {Visible().Bottom}");
+                + $"({HandCardWidth}x{HandCardHeight}); board bottom {Visible().Bottom}; portrait centres "
+                + $"{PortraitCentreY(Side.Opponent):0.#} and {PortraitCentreY(Side.Player):0.#}");
         }
 
         BoardColors colors = _settings.Colors;
@@ -694,7 +695,7 @@ internal sealed class GameBoardScene : IScene
     /// <summary>The portrait's design size, reduced for the opponent.</summary>
     /// <param name="side">The side the portrait is on.</param>
     private int PortraitSize(Side side) => side == Side.Opponent
-        ? (int)MathF.Round(Layout.PortraitSize * .9f)
+        ? (int)MathF.Round(Layout.PortraitSize * Layout.OpponentPortraitFraction)
         : Layout.PortraitSize;
 
     /// <summary>The radii of a portrait's coloured ring's middle line and of its outer edge.</summary>
@@ -808,6 +809,7 @@ internal sealed class GameBoardScene : IScene
 
     private float ComputePortraitCentreY(Side side)
     {
+        float pictureRadiusOf(Side of) => RingRadii(of).Ring - Style.PortraitRing.Width / 2f;
         PanelStyle panel = Style.Panel;
         ManaBadge manaBox = Style.ManaBadge;
         LifeBadge badge = Style.LifeBadge;
@@ -818,9 +820,16 @@ internal sealed class GameBoardScene : IScene
         float lifeThickness = _manaFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
         float nameRoom = panel.GapBelowPortrait + _font.CapHeightFraction * panel.NameTextSize;
         Rectangle view = Visible();
-        // The player's portrait lines up with its row of slots, as the opponent's does.
+        // The player's portrait sits as far under the divider, at the top of its mana band, as the opponent's life
+        // band's foot is above it.
         if (side == Side.Player)
-            return PlayerSlotsTop() + Layout.SlotHeight / 2f;
+        {
+            float opponentFoot = PortraitCentreY(Side.Opponent)
+                + Math.Max(RingRadii(Side.Opponent).Outer, pictureRadiusOf(Side.Opponent) + lifeThickness);
+            float playerHead = Math.Max(outerRadius, pictureRadius + manaThickness);
+            return SplitY() + (SplitY() - opponentFoot) + playerHead;
+        }
+
         return side == Side.Opponent
             ? view.Top + panel.TopMargin + panel.NameInset + Math.Max(outerRadius, pictureRadius + manaThickness) + nameRoom
             : view.Bottom - panel.CornerMargin - panel.NameInset - Math.Max(outerRadius, pictureRadius + lifeThickness) - nameRoom;
