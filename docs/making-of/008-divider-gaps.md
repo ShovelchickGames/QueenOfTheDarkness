@@ -4,7 +4,7 @@
 # 008: Equal gaps from the divider to the two portraits
 
 - **Date:** 2026-12-04
-- **Status:** Done in code; not yet checked on screen
+- **Status:** Superseded by chapter 009 (the player's portrait lines up with its slots again, which ends the equal gaps)
 - **Area:** rendering
 
 ## The goal
