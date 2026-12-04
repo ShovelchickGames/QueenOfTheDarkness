@@ -83,7 +83,6 @@ internal sealed class GameBoardScene : IScene
     private readonly Rectangle[] _phaseIconSources = [];
     private readonly Point[][][] _phaseIconLoops = [];
     private readonly bool[] _autoPhase;
-    private readonly float _widestPhaseIcon;
     private readonly LifeChangeTracker _lifeChanges;
     private readonly SleepIcons _sleep;
     private TimeSpan _wait;
@@ -136,7 +135,6 @@ internal sealed class GameBoardScene : IScene
                 var source = new Rectangle(left, top, right - left + 1, bottom - top + 1);
                 _phaseIconSources[i] = source;
                 _phaseIconLoops[i] = PhaseIconContours.TraceLoops(pixels, _phaseIcons.Width, source);
-                _widestPhaseIcon = Math.Max(_widestPhaseIcon, (float)source.Width / source.Height);
             }
         }
         _font = new UiFont(device, data, _settings.Font);
@@ -352,10 +350,9 @@ internal sealed class GameBoardScene : IScene
     private bool TogglePhaseSeparator(Point pointer)
     {
         (float left, _) = PhaseStrip();
-        var phases = PhaseNames();
         for (int i = 0; i < _autoPhase.Length; i++)
         {
-            left += PhaseWidth(phases[i].Words);
+            left += PhaseWidth(i);
             if (PhaseSeparatorBox(left).Contains(pointer))
             {
                 _autoPhase[i] = !_autoPhase[i];
@@ -1134,14 +1131,12 @@ internal sealed class GameBoardScene : IScene
         for (int i = 0; i < phases.Length; i++)
         {
             (string words, TurnPhase? phase) = phases[i];
-            float width = PhaseWidth(words);
+            float width = PhaseWidth(i);
             float centerX = left + width / 2;
             if (_phaseIcons is { } icons && iconHeight > 0)
             {
                 Rectangle source = _phaseIconSources[i];
-                int iconWidth = Math.Max(1, (int)MathF.Round(iconHeight * (float)source.Width / source.Height));
-                var destination = new Rectangle((int)MathF.Round(centerX - iconWidth / 2f),
-                    middleY - iconHeight / 2, iconWidth, iconHeight);
+                var destination = new Rectangle((int)left, middleY - iconHeight / 2, (int)width, iconHeight);
                 bool active = phase == _match.Phase;
                 Color ink = active ? Color.Lerp(colors.Glow, colors.ButtonText, .22f) : Color.White;
                 _sprites.Draw(icons, destination, source, ink);
@@ -1160,7 +1155,8 @@ internal sealed class GameBoardScene : IScene
             left += width;
             if (i < phases.Length - 1)
             {
-                _sprites.Draw(_arrowImage, PhaseSeparatorBox(left).Center.ToVector2(),
+                var separatorCenter = new Vector2(left + PhaseSpacing() / 2f, middleY);
+                _sprites.Draw(_arrowImage, separatorCenter,
                     null, _autoPhase[i] ? Color.White : Color.Gray, MathHelper.PiOver2, separatorOrigin,
                     separatorScale, SpriteEffects.None, 0);
                 left += PhaseSpacing();
@@ -1212,21 +1208,28 @@ internal sealed class GameBoardScene : IScene
     private int PhaseIconHeight()
     {
         int halfHeight = Math.Max(0, PlayerSlotsTop() - SplitY() - PhaseSlotClearance);
-        return 2 * (int)MathF.Round(halfHeight * .75f);
+        return 2 * (int)MathF.Round(halfHeight * .75f * .90f);
     }
 
-    private float PhaseWidth(string words) =>
-        _phaseIcons is null ? _font.Width(words, Style.Phases.TextSize) : MathF.Ceiling(PhaseIconHeight() * _widestPhaseIcon);
+    private float PhaseWidth(int index)
+    {
+        if (_phaseIcons is null)
+            return _font.Width(PhaseNames()[index].Words, Style.Phases.TextSize);
+
+        Rectangle source = _phaseIconSources[index];
+        return Math.Max(1, MathF.Round(PhaseIconHeight() * (float)source.Width / source.Height));
+    }
 
     private const int PhaseSeparatorWidth = 9;
+    // A 15-pixel distance between the two edge pixels leaves 14 empty columns.
+    private const int PhaseSeparatorEdgeDistance = 15;
 
-    private float PhaseSpacing() => 2 * Style.Phases.Gap + PhaseSeparatorWidth;
+    private int PhaseSpacing() => 2 * (PhaseSeparatorEdgeDistance - 1) + PhaseSeparatorWidth;
 
     private Rectangle PhaseSeparatorBox(float left)
     {
-        int width = (int)PhaseSpacing();
         const int height = 24;
-        return new Rectangle((int)MathF.Round(left), SplitY() - height / 2, width, height);
+        return new Rectangle((int)MathF.Round(left), SplitY() - height / 2, PhaseSpacing(), height);
     }
 
     /// <summary>Where the strip of phases starts, centred across the slots, and how long it is.</summary>
@@ -1237,10 +1240,10 @@ internal sealed class GameBoardScene : IScene
     {
         (string Words, TurnPhase? Phase)[] phases = PhaseNames();
         float separator = PhaseSpacing();
-        float total = phases.Sum(phase => PhaseWidth(phase.Words)) + separator * (phases.Length - 1);
+        float total = Enumerable.Range(0, phases.Length).Sum(PhaseWidth) + separator * (phases.Length - 1);
         int slots = _match.Rules.BoardSlots;
         float middle = SlotsLeft() + (slots * Layout.SlotWidth + (slots - 1) * Layout.SlotGap) / 2f;
-        return (middle - total / 2, total);
+        return (MathF.Round(middle - total / 2), total);
     }
 
     /// <summary>Draws one side's row of slots and the cards in them.</summary>

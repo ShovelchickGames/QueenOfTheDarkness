@@ -8,7 +8,7 @@
 		}
 	],
 	"settings": {
-		"workbench.colorTheme": "Red",
+		"workbench.colorTheme": "Cyberpunk",
 		"files.autoSave": "onFocusChange"
 	}
 }
