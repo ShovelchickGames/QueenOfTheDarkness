@@ -30,6 +30,7 @@ internal sealed class GameBoardScene : IScene
     private readonly SpriteBatch _sprites;
     private readonly Texture2D _pixel;
     private readonly Texture2D? _surround;
+    private readonly Texture2D? _cardBack;
     private readonly RoundedShapes _rounded;
     private readonly Random _random;
     private readonly Dictionary<Texture2D, int> _artWidths = [];
@@ -44,6 +45,7 @@ internal sealed class GameBoardScene : IScene
 
     /// <summary>The tip the pointer is resting on, how long it has rested there, and where the pointer is.</summary>
     private TipText? _tip;
+    private Point _pointerWindow;
     private float _tipSeconds;
 
     /// <summary>Cards drawn from the deck that are still flying from the portrait to the hand, and how long each has flown.</summary>
@@ -158,6 +160,8 @@ internal sealed class GameBoardScene : IScene
         _pixel.SetData([Color.White]);
         if (_settings.SurroundImage is { } surround)
             _surround = data.LoadTexture(device, surround);
+        if (_settings.CardBackImage is { } cardBack)
+            _cardBack = data.LoadMippedTexture(device, cardBack);
         _rounded = new RoundedShapes(device);
         _arrowImage = MakeArrow(device);
         _lifeChanges = new LifeChangeTracker(_settings.Style.LifeChange);
@@ -255,6 +259,7 @@ internal sealed class GameBoardScene : IScene
         // The board's height follows the window's shape; asked first, so positions kept are never worked out for a stale one.
         _ = DesignHeight;
         _pointer = ToDesign(input.Pointer);
+        _pointerWindow = input.Pointer;
         // A right click enlarges the card under the pointer, or puts the enlarged card away when over none; a
         // left click anywhere, or the quit key, puts it away and does nothing else.
         if (input.RightClicked)
@@ -742,7 +747,6 @@ internal sealed class GameBoardScene : IScene
         DrawSortButtons();
         DrawStack();
         DrawDragged();
-        DrawTip();
         _animation?.Draw(_sprites, _pixel);
         if (_match.Winner is { } winner)
             DrawResult(winner);
@@ -756,6 +760,7 @@ internal sealed class GameBoardScene : IScene
         DrawBars(view);
         DrawHovered();
         DrawZoomed();
+        DrawTip();
         _sprites.End();
     }
 
@@ -1448,13 +1453,21 @@ internal sealed class GameBoardScene : IScene
     private static Rectangle Box(float left, float top, float right, float bottom) => new((int)MathF.Floor(left), (int)MathF.Floor(top),
         (int)MathF.Ceiling(right - left), (int)MathF.Ceiling(bottom - top));
 
-    /// <summary>Draws the tip for what the pointer has rested on, in a box beside the pointer that stays inside the board.</summary>
+    /// <summary>
+    /// Draws the tip for what the pointer has rested on, in a box beside the pointer that stays inside the window. It is
+    /// drawn in window pixels, not design pixels, with its size and every position on whole pixels, so the words are
+    /// sharp at any window size.
+    /// </summary>
     private void DrawTip()
     {
         TooltipStyle style = Style.Tooltip;
         if (_tip is null || _tipSeconds < style.DelaySeconds)
             return;
 
+        float scale = Fit().Scale;
+        float size = style.TextSize * scale;
+        int padding = (int)MathF.Round(style.Padding * scale);
+        float maxWidth = style.MaxWidth * scale;
         // The topic in bold, then the description on the next lines, wrapped no wider than the most allowed.
         var lines = new List<string>();
         string line = "";
@@ -1463,7 +1476,7 @@ internal sealed class GameBoardScene : IScene
         foreach (string word in description.Split(' '))
         {
             string tried = line.Length == 0 ? word : $"{line} {word}";
-            if (line.Length > 0 && _manaFont.Width(tried, style.TextSize) > style.MaxWidth)
+            if (line.Length > 0 && _manaFont.Width(tried, size) > maxWidth)
             {
                 lines.Add(line);
                 line = word;
@@ -1475,24 +1488,21 @@ internal sealed class GameBoardScene : IScene
         }
 
         lines.Add(line);
-        float lineHeight = _manaFont.LineHeightFraction * style.TextSize;
-        float titleHeight = _font.LineHeightFraction * style.TextSize;
-        float width = Math.Max(_font.Width(_tip.Title, style.TextSize), lines.Max(row => _manaFont.Width(row, style.TextSize)))
-            + 2 * style.Padding;
-        float height = titleHeight + lines.Count * lineHeight + 2 * style.Padding;
-        Rectangle view = Visible();
-        int x = (int)MathF.Round(Math.Clamp(_pointer.X + style.PointerGap, view.Left, Math.Max(view.Left, view.Right - width)));
-        int y = (int)MathF.Round(Math.Clamp(_pointer.Y + style.PointerGap, view.Top, Math.Max(view.Top, view.Bottom - height)));
-        var box = new Rectangle(x, y, (int)MathF.Ceiling(width), (int)MathF.Ceiling(height));
-        _rounded.Fill(_sprites, box, style.CornerRadius, style.Fill);
-        _rounded.Outline(_sprites, box, style.CornerRadius, 1, style.Border);
-        _font.DrawLeft(_sprites, _tip.Title, new Vector2(box.X + style.Padding, box.Y + style.Padding), style.TextSize,
-            style.TextColor);
+        int lineHeight = (int)MathF.Round(_manaFont.LineHeightFraction * size);
+        int titleHeight = (int)MathF.Round(_font.LineHeightFraction * size);
+        int width = (int)MathF.Ceiling(Math.Max(_font.Width(_tip.Title, size), lines.Max(row => _manaFont.Width(row, size)))) + 2 * padding;
+        int height = titleHeight + lines.Count * lineHeight + 2 * padding;
+        Viewport view = _device.Viewport;
+        int gap = (int)MathF.Round(style.PointerGap * scale);
+        int x = Math.Clamp(_pointerWindow.X + gap, 0, Math.Max(0, view.Width - width));
+        int y = Math.Clamp(_pointerWindow.Y + gap, 0, Math.Max(0, view.Height - height));
+        var box = new Rectangle(x, y, width, height);
+        int radius = (int)MathF.Round(style.CornerRadius * scale);
+        _rounded.Fill(_sprites, box, radius, style.Fill);
+        _rounded.Outline(_sprites, box, radius, 1, style.Border);
+        _font.DrawLeft(_sprites, _tip.Title, new Vector2(x + padding, y + padding), size, style.TextColor);
         for (int i = 0; i < lines.Count; i++)
-        {
-            _manaFont.DrawLeft(_sprites, lines[i],
-                new Vector2(box.X + style.Padding, box.Y + style.Padding + titleHeight + i * lineHeight), style.TextSize, style.TextColor);
-        }
+            _manaFont.DrawLeft(_sprites, lines[i], new Vector2(x + padding, y + padding + titleHeight + i * lineHeight), size, style.TextColor);
     }
 
     /// <summary>
@@ -1588,10 +1598,16 @@ internal sealed class GameBoardScene : IScene
         }
     }
 
-    /// <summary>Draws the back of a card: a rounded card with an outline and an inner border.</summary>
+    /// <summary>Draws the shared back of a face-down card.</summary>
     /// <param name="bounds">Where the card is, in design pixels.</param>
     private void DrawCardBack(Rectangle bounds)
     {
+        if (_cardBack is { } cardBack)
+        {
+            _sprites.Draw(cardBack, bounds, Color.White);
+            return;
+        }
+
         DrawFlightStyle style = Style.DrawFlight;
         int radius = Style.Corners.Card;
         _rounded.Fill(_sprites, bounds, radius, style.BackColor);

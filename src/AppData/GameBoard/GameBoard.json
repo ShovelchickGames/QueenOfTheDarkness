@@ -3,6 +3,7 @@
   "cardFont": "Game/Fonts/CardFont.json",
   "manaFont": "Game/Fonts/ManaFont.json",
   "cardFrames": "Card/Frames.json",
+  "cardBackImage": "Card/CardBack.png",
   "designWidth": 1280,
   "designHeight": 720,
   "maxDesignHeight": 720,

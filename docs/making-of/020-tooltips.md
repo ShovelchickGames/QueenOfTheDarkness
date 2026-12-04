@@ -27,6 +27,10 @@ The owner asked for tips on the portrait images too, and for every tip to show i
 
 The first letter of each description is a capital. The phase tips in the data began in lower case ("the turn begins."), so they are fixed, and the board also capitalises the first letter of any description when it draws it, so the portraits' descriptions and future data follow the rule too.
 
+## Follow-up: sharp at any window size
+
+The owner asked for the tip's text to be clear and sharp at every window size. The tip was drawn with the rest of the board in design pixels, so its words landed on fractions of a screen pixel, which blurs them. It is now drawn in the pass that works in window pixels (as the enlarged card is): the text size is the design size times the window's scale, the box, padding and line heights are whole pixels, and every position is a whole pixel, so the font picture used is the one made for that size and sits exactly on the pixel grid. The pointer position the tip follows is the window's own.
+
 ## Verification
 
 Build 0 warnings; 107 tests pass. **Not verified:** on screen, including where each tip shows and that the boxes match the bands.

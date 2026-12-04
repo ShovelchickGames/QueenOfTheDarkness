@@ -291,6 +291,7 @@ internal sealed record FontFile(string File, float? BaselineFraction = null, flo
 /// <param name="Text">The words shown.</param>
 /// <param name="Style">Text sizes, borders and spacing.</param>
 /// <param name="SurroundImage">Optional picture, in AppData, drawn over the whole window behind the board, cut at its edges to fill it; the surround's colour is used without one.</param>
+/// <param name="CardBackImage">Optional shared card-back image, with its path inside AppData.</param>
 internal sealed record BoardSettings(
     string Font,
     string CardFont,
@@ -304,7 +305,8 @@ internal sealed record BoardSettings(
     BoardTiming Timing,
     BoardText Text,
     BoardStyle Style,
-    string? SurroundImage = null)
+    string? SurroundImage = null,
+    string? CardBackImage = null)
 {
     /// <summary>Checks the values the board divides by, and the sort order.</summary>
     /// <param name="file">The file named in the error.</param>

@@ -1,6 +1,12 @@
 {
   "backgroundColor": "#FFFFFF",
-  "wordImages": [ "Game/TitleScreen/Queen.png", "Game/TitleScreen/OfThe.png", "Game/TitleScreen/Darkness.png" ],
+  "wordImages": [
+    "Game/TitleScreen/Veil.png",
+    "Game/TitleScreen/Loom.png",
+    "Game/TitleScreen/Queen.png",
+    "Game/TitleScreen/OfThe.png",
+    "Game/TitleScreen/Darkness.png"
+  ],
   "appearanceSound": "Game/TitleScreen/Clunk.wav",
   "widestWordWidthFraction": 0.9,
   "maxHeightFraction": 0.9,
