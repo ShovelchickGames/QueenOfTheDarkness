@@ -691,15 +691,21 @@ internal sealed class GameBoardScene : IScene
         }
     }
 
-    /// <summary>The radii of a portrait's coloured ring's middle line and of its outer edge.</summary>
-    /// <param name="portrait">The portrait image.</param>
-    /// <returns>The two radii in design pixels.</returns>
-    private (float Ring, float Outer) RingRadii(Texture2D portrait)
+    /// <summary>Scales a portrait to its design size, with a smaller portrait for the opponent.</summary>
+    private float PortraitScale(Side side)
     {
-        int size = Layout.PortraitSize;
+        Texture2D portrait = _sides[side].Portrait;
+        float size = Layout.PortraitSize * (side == Side.Opponent ? .9f : 1f);
+        return size / Math.Max(portrait.Width, portrait.Height);
+    }
+
+    /// <summary>The radii of a portrait's coloured ring's middle line and of its outer edge.</summary>
+    /// <param name="side">The side the portrait is on.</param>
+    /// <returns>The two radii in design pixels.</returns>
+    private (float Ring, float Outer) RingRadii(Side side)
+    {
         PortraitRing ring = Style.PortraitRing;
-        float scale = Math.Min((float)size / portrait.Width, (float)size / portrait.Height);
-        float art = (int)MathF.Round(ArtWidth(portrait) * scale);
+        float art = (int)MathF.Round(ArtWidth(_sides[side].Portrait) * PortraitScale(side));
         return (art / 2f + ring.Width / 2f, art / 2f + ring.Width + ring.OuterWidth);
     }
 
@@ -726,9 +732,9 @@ internal sealed class GameBoardScene : IScene
         float reach = 0;
         PileBadges piles = Style.PileBadges;
         float pile = piles.Combined ? 0 : Style.LifeBadge.Radius * piles.SizeFraction;
-        foreach ((CharacterData _, Texture2D portrait) in _sides.Values)
+        foreach (Side side in _sides.Keys)
         {
-            (float ring, float outer) = RingRadii(portrait);
+            (float ring, float outer) = RingRadii(side);
             // The band's outer edge, from the picture's edge, or the circles' far side.
             // The band's width is reserved for two-digit numbers so the column does not shift as they change.
             float counters = piles.Combined ? ring - Style.PortraitRing.Width / 2f + PileThickness([new string('0', Style.PileBadges.ReservedDigits)]) : ring + pile;
@@ -806,7 +812,7 @@ internal sealed class GameBoardScene : IScene
         ManaBadge manaBox = Style.ManaBadge;
         LifeBadge badge = Style.LifeBadge;
         PortraitRing ring = Style.PortraitRing;
-        (float ringRadius, float outerRadius) = RingRadii(_sides[side].Portrait);
+        (float ringRadius, float outerRadius) = RingRadii(side);
         float pictureRadius = ringRadius - ring.Width / 2f;
         float manaThickness = _manaFont.CapHeightFraction * manaBox.TextSize + 2 * manaBox.VerticalPadding;
         float lifeThickness = _manaFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
@@ -832,13 +838,12 @@ internal sealed class GameBoardScene : IScene
         PanelStyle panel = Style.Panel;
         // A name counts as the height of its capital letters, so the spaces above and below it match.
         float capHeight = _font.CapHeightFraction * panel.NameTextSize;
-        int size = Layout.PortraitSize;
         bool top = side == Side.Opponent;
         PortraitRing ring = Style.PortraitRing;
         LifeBadge badge = Style.LifeBadge;
-        float scale = Math.Min((float)size / portrait.Width, (float)size / portrait.Height);
+        float scale = PortraitScale(side);
         int art = (int)MathF.Round(ArtWidth(portrait) * scale);
-        (float ringRadius, float outerRadius) = RingRadii(portrait);
+        (float ringRadius, float outerRadius) = RingRadii(side);
         // The portraits sit in the window's corners, the same space from each edge to the farthest of the
         // rings and badges: the left side, and the top for the opponent or the bottom for the player.
         Rectangle view = Visible();
@@ -1579,7 +1584,7 @@ internal sealed class GameBoardScene : IScene
 
     private int ComputeSlotsLeft()
     {
-        float portraitsRight = ColumnX() + _sides.Values.Max(side => RingRadii(side.Portrait).Outer);
+        float portraitsRight = ColumnX() + _sides.Keys.Max(side => RingRadii(side).Outer);
         int slots = _match.Rules.BoardSlots;
         float row = slots * Layout.SlotWidth + (slots - 1) * Layout.SlotGap;
         return (int)MathF.Round(portraitsRight + (Visible().Right - portraitsRight - row) / 2f);
