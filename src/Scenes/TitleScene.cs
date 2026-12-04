@@ -19,7 +19,7 @@ internal sealed class TitleScene : IScene
     private readonly TitleSettings _settings;
     private readonly SpriteBatch _sprites;
     // The words are trimmed to their letters and drawn at their relative sizes
-    // (see Game/TitleScreen/TitleScreenArt.json), so one scale applies to all of them.
+    // (see Game/TitleScreen/TitleScreenArt.json), with a separate scale for the header.
     private readonly Texture2D[] _words;
     private readonly Texture2D _playButton;
     private readonly SoundEffect? _appearanceSound;
@@ -64,40 +64,61 @@ internal sealed class TitleScene : IScene
     // Where the title and the button go in the current window.
     /// <summary>Works out where the title and the button go in the current window.</summary>
     /// <returns>The title's scale, top and word gap, and the button's area.</returns>
-    private (float Scale, float Top, float Gap, Rectangle Button) Arrange()
+    private (float HeaderScale, float HeaderTop, float HeaderGap, float TitleScale, float TitleTop,
+        float TitleGap, Rectangle Button) Arrange()
     {
         Viewport view = _device.Viewport;
-        float gap = (float)_words.Average(word => word.Height) * _settings.WordGapFraction;
-        float blockHeight = _words.Sum(word => word.Height) + gap * (_words.Length - 1);
-        // The height limit only takes effect in a window much wider than 16:9.
-        float scale = Math.Min(view.Width * _settings.WidestWordWidthFraction / _words.Max(word => word.Width),
-            view.Height * _settings.MaxHeightFraction / blockHeight);
-        float top = (view.Height - blockHeight * scale) / 2;
+        int headerCount = Math.Clamp(_settings.HeaderWordCount, 0, _words.Length);
+        Texture2D[] header = _words[..headerCount];
+        Texture2D[] title = _words[headerCount..];
+        float headerScale = 1, headerTop = 0, headerGap = 0, titleScale = 1, titleTop = 0, titleGap = 0;
+        if (header.Length > 0)
+        {
+            headerGap = (float)header.Average(word => word.Height) * _settings.WordGapFraction;
+            float headerHeight = header.Sum(word => word.Height) + headerGap * (header.Length - 1);
+            headerScale = Math.Min(view.Width * _settings.HeaderWidthFraction / header.Max(word => word.Width),
+                view.Height * _settings.HeaderMaxHeightFraction / headerHeight);
+            headerTop = view.Height * _settings.HeaderTopFraction;
+        }
+
+        if (title.Length > 0)
+        {
+            titleGap = (float)title.Average(word => word.Height) * _settings.WordGapFraction;
+            float titleHeight = title.Sum(word => word.Height) + titleGap * (title.Length - 1);
+            float titleAreaTop = 0;
+            if (header.Length > 0)
+            {
+                titleAreaTop = headerTop + header.Sum(word => word.Height) * headerScale
+                    + headerGap * (header.Length - 1) * headerScale
+                    + view.Height * _settings.HeaderTitleGapFraction;
+            }
+            float titleAreaHeight = Math.Max(0, view.Height - titleAreaTop);
+            titleScale = Math.Min(view.Width * _settings.WidestWordWidthFraction / title.Max(word => word.Width),
+                titleAreaHeight * _settings.MaxHeightFraction / titleHeight);
+            titleTop = titleAreaTop + (titleAreaHeight - titleHeight * titleScale) / 2;
+        }
 
         PlayButtonSettings button = _settings.PlayButton;
-        float titleBottom = top + blockHeight * scale;
+        float titleBottom = titleTop + (title.Sum(word => word.Height) + titleGap * Math.Max(0, title.Length - 1)) * titleScale;
         float space = view.Height - titleBottom;
         float height = Math.Min(view.Height * button.HeightFraction, space * button.MaxSpaceFraction);
         float width = height * _playButton.Width / _playButton.Height;
         var bounds = new Rectangle((int)((view.Width - width) / 2), (int)(titleBottom + (space - height) / 2),
             (int)width, (int)height);
-        return (scale, top, gap, bounds);
+        return (headerScale, headerTop, headerGap, titleScale, titleTop, titleGap, bounds);
     }
 
     /// <inheritdoc/>
     public void Draw()
     {
         Viewport view = _device.Viewport;
-        (float scale, float top, float gap, Rectangle button) = Arrange();
+        (float headerScale, float headerTop, float headerGap, float titleScale, float titleTop,
+            float titleGap, Rectangle button) = Arrange();
 
         _device.Clear(_settings.BackgroundColor);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
-        float y = top;
-        foreach (Texture2D word in _words)
-        {
-            DrawCentred(word, y, scale);
-            y += (word.Height + gap) * scale;
-        }
+        DrawLines(_words[..Math.Clamp(_settings.HeaderWordCount, 0, _words.Length)], headerTop, headerGap, headerScale);
+        DrawLines(_words[Math.Clamp(_settings.HeaderWordCount, 0, _words.Length)..], titleTop, titleGap, titleScale);
 
         if (ButtonShown)
             DrawCentred(_playButton, button.Y, (float)button.Height / _playButton.Height);
@@ -108,6 +129,16 @@ internal sealed class TitleScene : IScene
         {
             _hasDrawnTitle = true;
             _appearanceSound?.Play();
+        }
+
+        void DrawLines(Texture2D[] lines, float top, float gap, float imageScale)
+        {
+            float y = top;
+            foreach (Texture2D word in lines)
+            {
+                DrawCentred(word, y, imageScale);
+                y += (word.Height + gap) * imageScale;
+            }
         }
 
         void DrawCentred(Texture2D image, float y, float imageScale) => _sprites.Draw(image,

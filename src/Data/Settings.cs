@@ -156,6 +156,11 @@ internal sealed record DungineSettings(
 /// <param name="WidestWordWidthFraction">The widest line's width as a part of the window's.</param>
 /// <param name="MaxHeightFraction">The most of the window's height the title may take.</param>
 /// <param name="WordGapFraction">The gap between lines as a part of the lines' average height.</param>
+/// <param name="HeaderWordCount">The number of leading lines arranged as a larger header at the top of the screen.</param>
+/// <param name="HeaderTopFraction">The gap above the header as a part of the window's height.</param>
+/// <param name="HeaderWidthFraction">The header's maximum width as a part of the window's.</param>
+/// <param name="HeaderMaxHeightFraction">The header's maximum height as a part of the window's.</param>
+/// <param name="HeaderTitleGapFraction">The gap between the header and title as a part of the window's height.</param>
 /// <param name="PlayButton">The Play button.</param>
 /// <param name="AppearanceSound">Optional WAV file played when the title appears.</param>
 internal sealed record TitleSettings(
@@ -165,7 +170,12 @@ internal sealed record TitleSettings(
     float MaxHeightFraction,
     float WordGapFraction,
     PlayButtonSettings PlayButton,
-    string? AppearanceSound = null);
+    string? AppearanceSound = null,
+    int HeaderWordCount = 0,
+    float HeaderTopFraction = 0.04f,
+    float HeaderWidthFraction = 0.6f,
+    float HeaderMaxHeightFraction = 0.22f,
+    float HeaderTitleGapFraction = 0.04f);
 
 /// <summary>The Play button on the title screen.</summary>
 /// <param name="Image">The button's image.</param>
