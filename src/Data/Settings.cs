@@ -389,7 +389,8 @@ internal sealed record BoardStyle(
     StackStyle Stack,
     TurnPhaseStyle Phases,
     LifeChangeStyle LifeChange,
-    DrawFlightStyle DrawFlight);
+    DrawFlightStyle DrawFlight,
+    TooltipStyle Tooltip);
 
 /// <summary>How a card drawn from the deck flies from the player's portrait to its place in the hand.</summary>
 /// <param name="Seconds">How long one card takes.</param>
@@ -427,7 +428,30 @@ internal sealed record LifeChangeStyle(float FadeInSeconds, float HoldSeconds, f
 /// <summary>One of the turn's phases as it is shown.</summary>
 /// <param name="Label">The words shown.</param>
 /// <param name="During">The game's own turn state (<c>Play</c> or <c>Battle</c>) in which this phase is lit, or none if the game does nothing for this phase yet.</param>
-internal sealed record TurnPhaseName(string Label, string? During);
+/// <param name="Tooltip">What the tip says when the pointer rests on the phase's icon; none shows no tip.</param>
+internal sealed record TurnPhaseName(string Label, string? During, string? Tooltip = null);
+
+/// <summary>What the tip says when the pointer rests on each counter beside a portrait; the same for both sides.</summary>
+/// <param name="Mana">The mana counter, when mana is spent to cast cards.</param>
+/// <param name="ManaWell">The mana counter, when it shows the Mana Well alone.</param>
+/// <param name="Life">The life counter.</param>
+/// <param name="Deck">The deck counter.</param>
+/// <param name="Discard">The discard counter.</param>
+/// <param name="Destroyed">The removed (destroyed) counter.</param>
+internal sealed record CounterTips(string Mana, string ManaWell, string Life, string Deck, string Discard, string Destroyed);
+
+/// <summary>How the tip shown while the pointer rests on a counter or a phase looks.</summary>
+/// <param name="TextSize">The size of the words.</param>
+/// <param name="Padding">The space between the words and the box's edge.</param>
+/// <param name="CornerRadius">The box's corner radius.</param>
+/// <param name="MaxWidth">The most width a line has before it wraps, in design pixels.</param>
+/// <param name="DelaySeconds">How long the pointer rests before the tip shows.</param>
+/// <param name="PointerGap">The space between the pointer and the box.</param>
+/// <param name="Fill">The box's fill.</param>
+/// <param name="Border">The box's outline.</param>
+/// <param name="TextColor">The words' colour.</param>
+internal sealed record TooltipStyle(int TextSize, int Padding, int CornerRadius, int MaxWidth, float DelaySeconds, int PointerGap,
+    Color Fill, Color Border, Color TextColor);
 
 /// <summary>The names of the turn phases, in the middle of the board between the two sides.</summary>
 /// <param name="TextSize">The size of the names.</param>
@@ -934,6 +958,7 @@ internal sealed record BoardText(
     string Deck,
     string Discard,
     string Destroyed,
+    CounterTips Tooltips,
     string EndTurn,
     string LifeLoss,
     string LifeGain,

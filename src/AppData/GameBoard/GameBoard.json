@@ -132,6 +132,7 @@
       "readyDrop": 3
     },
     "button": { "textSize": 24, "textMargin": 8 },
+    "tooltip": { "textSize": 15, "padding": 8, "cornerRadius": 4, "maxWidth": 230, "delaySeconds": 0.4, "pointerGap": 16, "fill": "#101A1D", "border": "#8FB3B8", "textColor": "#F0EADB" },
     "drawFlight": { "seconds": 0.8, "startScale": 0.3, "staggerSeconds": 0.2, "halfTurns": 3, "tumbleDegrees": 35, "tiltFraction": 0.2, "backColor": "#2A4A52", "backEdge": "#F0EADB", "backPattern": "#8FB3B8" },
     "stack": { "cardWidth": 110, "cardHeight": 154, "step": 50 },
     "endTurn": { "textSize": 15, "borderWidth": 1, "orbitThickness": 4 },
@@ -183,19 +184,27 @@
     "deck": "{value}",
     "discard": "{value}",
     "destroyed": "{value}",
+    "tooltips": {
+      "mana": "Mana: what is left to spend this turn, and the size of the Mana Well. Casting a card spends its cost.",
+      "manaWell": "Mana Well: the most a card can cost. It grows each turn.",
+      "life": "Life: lose it all and the game is lost.",
+      "deck": "Deck: the cards left to draw. Draw from an empty deck and the game is lost.",
+      "discard": "Discard pile: cards that were played or discarded.",
+      "destroyed": "Removed: cards taken out of the game for good. None are removed yet."
+    },
     "endTurn": "END TURN",
     "lifeLoss": "-{amount}",
     "lifeGain": "+{amount}",
     "ellipsis": "...",
     "phases": [
-      { "label": "START", "during": "Start" },
-      { "label": "DRAW", "during": "Draw" },
-      { "label": "MANA", "during": "Mana" },
-      { "label": "PRIMARY", "during": "Play" },
-      { "label": "COMBAT", "during": "Battle" },
-      { "label": "SECONDARY", "during": "Secondary" },
-      { "label": "CLEANUP", "during": "Cleanup" },
-      { "label": "END", "during": "End" }
+      { "label": "START", "during": "Start", "tooltip": "Start: the turn begins." },
+      { "label": "DRAW", "during": "Draw", "tooltip": "Draw: a card is drawn." },
+      { "label": "MANA", "during": "Mana", "tooltip": "Mana: the Mana Well grows." },
+      { "label": "PRIMARY", "during": "Play", "tooltip": "Primary: cast cards and creatures." },
+      { "label": "COMBAT", "during": "Battle", "tooltip": "Combat: attack with your creatures." },
+      { "label": "SECONDARY", "during": "Secondary", "tooltip": "Secondary: cast more cards after combat." },
+      { "label": "CLEANUP", "during": "Cleanup", "tooltip": "Cleanup: the turn's effects are tidied up." },
+      { "label": "END", "during": "End", "tooltip": "End: discard down to the most cards allowed in hand." }
     ],
     "discardPrompt": "Discard {count}",
     "playAgain": "Play Again",
