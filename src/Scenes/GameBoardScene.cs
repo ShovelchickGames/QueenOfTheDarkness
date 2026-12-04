@@ -94,7 +94,8 @@ internal sealed class GameBoardScene : IScene
     private readonly Texture2D? _phaseIcons;
     private readonly Rectangle[] _phaseIconSources = [];
     private readonly Point[][][] _phaseIconLoops = [];
-    private readonly bool[] _autoPhase;
+    private readonly PlayerPreferences _preferences;
+    private bool[] _autoPhase => _preferences.AutoAdvancePhase;
     private readonly LifeChangeTracker _lifeChanges;
     private readonly SleepIcons _sleep;
     private TimeSpan _wait;
@@ -115,7 +116,7 @@ internal sealed class GameBoardScene : IScene
         _data = data;
         _random = random ?? Random.Shared;
         _settings = data.Load<BoardSettings>("GameBoard/GameBoard.json").Validate("GameBoard/GameBoard.json");
-        _autoPhase = new bool[Math.Max(0, _settings.Text.Phases.Length - 1)];
+        _preferences = PlayerPreferences.Load(null, Math.Max(0, _settings.Text.Phases.Length - 1));
         if (_settings.Style.Phases.IconAtlas is { } iconAtlas)
         {
             _phaseIcons = data.LoadTexture(device, iconAtlas);
@@ -376,6 +377,7 @@ internal sealed class GameBoardScene : IScene
             if (PhaseSeparatorBox(left).Contains(pointer))
             {
                 _autoPhase[i] = !_autoPhase[i];
+                _preferences.Save();
                 _wait = TimeSpan.Zero;
                 return true;
             }

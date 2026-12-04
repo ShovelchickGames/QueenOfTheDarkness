@@ -37,3 +37,5 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 019 | 2026-12-04 | [Drawn cards fly to the hand](019-drawn-cards-fly-to-the-hand.md) | The deck image is removed; a drawn card flies from the portrait to the hand (`style.drawFlight`). |
 | 020 | 2026-12-04 | [Tooltips](020-tooltips.md) | Hover tips on the mana, life, deck, discard and removed counters of both sides and on the phase icons (`text.tooltips`, `style.tooltip`). |
 | 021 | 2026-12-04 | [Smaller title header](021-smaller-title-header.md) | "VEIL / LOOM" on the title screen is 25% smaller (`headerWidthFraction`, `headerMaxHeightFraction`). |
+| 022 | 2026-12-04 | [Phase triangles remembered](022-phase-triangles-remembered.md) | Phase-strip triangles default to off; clicks are saved to `preferences.json` in the player's app-data folder. |
+| 023 | 2026-12-04 | [Studio logo](023-studio-logo.md) | A still Shovelchick Games logo, 3 seconds, no music, replaces the animated intro in `Flow.json`; the animated intro is kept. |

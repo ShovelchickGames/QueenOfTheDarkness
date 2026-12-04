@@ -141,6 +141,13 @@ internal sealed record InputBinding(Keys[] Keys, Buttons[] Buttons, Keys[][]? Ch
 internal sealed record StudioIntroSettings(
     float HoldSeconds, float FadeSeconds, Color FadeColor, ShovelchickIntroSettings Ident, string? Music = null);
 
+/// <summary>AppData/Game/StudioLogo/StudioLogo.json</summary>
+/// <param name="Images">The images shown in order, each as large as fits and centred; each slides off to the left as the next slides in from the right.</param>
+/// <param name="HoldSeconds">How long each image stays on screen.</param>
+/// <param name="SlideSeconds">How long the slide from one image to the next takes.</param>
+/// <param name="BackgroundColor">The colour that fills the rest of the screen behind every image; each image's top-left pixel when left out.</param>
+internal sealed record StudioLogoSettings(string[] Images, float HoldSeconds, float SlideSeconds, Color? BackgroundColor = null);
+
 /// <summary>AppData/Dungine/Dungine.json</summary>
 /// <param name="Frames">A ZIP archive of JPEG frames, named in playback order.</param>
 /// <param name="FramesPerSecond">The rate at which the frames were extracted.</param>
@@ -188,7 +195,9 @@ internal sealed record PlayButtonSettings(
 /// <summary>The screens of the game.</summary>
 internal enum SceneId
 {
-    /// <summary>The studio intro.</summary>
+    /// <summary>The studio logo, a still image held for a few seconds with no sound.</summary>
+    StudioLogo,
+    /// <summary>The animated studio intro.</summary>
     StudioIntro,
     /// <summary>The engine splash.</summary>
     DungineIntro,

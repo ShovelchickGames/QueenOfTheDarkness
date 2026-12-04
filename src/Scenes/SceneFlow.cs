@@ -36,6 +36,7 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
         IScene Next() => Create(index + 1);
         return flow.Scenes[index] switch
         {
+            SceneId.StudioLogo => new StudioLogoScene(device, data, Next),
             SceneId.StudioIntro => new StudioIntroScene(device, data, Next),
             SceneId.DungineIntro => new DungineIntroScene(device, data, Next),
             SceneId.Title => new TitleScene(device, data, Next),
