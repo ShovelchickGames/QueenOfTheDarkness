@@ -1458,7 +1458,9 @@ internal sealed class GameBoardScene : IScene
         // The topic in bold, then the description on the next lines, wrapped no wider than the most allowed.
         var lines = new List<string>();
         string line = "";
-        foreach (string word in _tip.Text.Split(' '))
+        // The description starts with a capital, whatever the data says.
+        string description = _tip.Text.Length > 0 ? char.ToUpperInvariant(_tip.Text[0]) + _tip.Text[1..] : _tip.Text;
+        foreach (string word in description.Split(' '))
         {
             string tried = line.Length == 0 ? word : $"{line} {word}";
             if (line.Length > 0 && _manaFont.Width(tried, style.TextSize) > style.MaxWidth)

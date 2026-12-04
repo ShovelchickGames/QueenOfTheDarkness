@@ -197,14 +197,14 @@
     "lifeGain": "+{amount}",
     "ellipsis": "...",
     "phases": [
-      { "label": "START", "during": "Start", "tooltip": { "title": "Start", "text": "the turn begins." } },
-      { "label": "DRAW", "during": "Draw", "tooltip": { "title": "Draw", "text": "a card is drawn." } },
-      { "label": "MANA", "during": "Mana", "tooltip": { "title": "Mana", "text": "the Mana Well grows." } },
-      { "label": "PRIMARY", "during": "Play", "tooltip": { "title": "Primary", "text": "cast cards and creatures." } },
-      { "label": "COMBAT", "during": "Battle", "tooltip": { "title": "Combat", "text": "attack with your creatures." } },
-      { "label": "SECONDARY", "during": "Secondary", "tooltip": { "title": "Secondary", "text": "cast more cards after combat." } },
-      { "label": "CLEANUP", "during": "Cleanup", "tooltip": { "title": "Cleanup", "text": "the turn's effects are tidied up." } },
-      { "label": "END", "during": "End", "tooltip": { "title": "End", "text": "discard down to the most cards allowed in hand." } }
+      { "label": "START", "during": "Start", "tooltip": { "title": "Start", "text": "The turn begins." } },
+      { "label": "DRAW", "during": "Draw", "tooltip": { "title": "Draw", "text": "A card is drawn." } },
+      { "label": "MANA", "during": "Mana", "tooltip": { "title": "Mana", "text": "The Mana Well grows." } },
+      { "label": "PRIMARY", "during": "Play", "tooltip": { "title": "Primary", "text": "Cast cards and creatures." } },
+      { "label": "COMBAT", "during": "Battle", "tooltip": { "title": "Combat", "text": "Attack with your creatures." } },
+      { "label": "SECONDARY", "during": "Secondary", "tooltip": { "title": "Secondary", "text": "Cast more cards after combat." } },
+      { "label": "CLEANUP", "during": "Cleanup", "tooltip": { "title": "Cleanup", "text": "The turn's effects are tidied up." } },
+      { "label": "END", "during": "End", "tooltip": { "title": "End", "text": "Discard down to the most cards allowed in hand." } }
     ],
     "discardPrompt": "Discard {count}",
     "playAgain": "Play Again",

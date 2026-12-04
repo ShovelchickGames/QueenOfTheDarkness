@@ -23,6 +23,10 @@ The owner asked for tooltips when the player hovers over the mana, life, deck, d
 
 The owner asked for tips on the portrait images too, and for every tip to show its topic in bold, without a colon, with the description on the next line. A tip is now a topic and a description (`{ "title": ..., "text": ... }` in `text.tooltips` and in each phase's `tooltip`); the topic is drawn in the board's bold font and the description below it in the regular one. The portrait of either side shows the character's name as the topic and its `description` from the character file below; a portrait with no description shows no tip. The counters' boxes are tested first, so the bands on the ring keep their own tips.
 
+## Follow-up: capital letters
+
+The first letter of each description is a capital. The phase tips in the data began in lower case ("the turn begins."), so they are fixed, and the board also capitalises the first letter of any description when it draws it, so the portraits' descriptions and future data follow the rule too.
+
 ## Verification
 
 Build 0 warnings; 107 tests pass. **Not verified:** on screen, including where each tip shows and that the boxes match the bands.
