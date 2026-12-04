@@ -32,3 +32,7 @@ The owner asked that when the logo ends it slide off to the left while a "Powere
 ## Follow-up: Dungine video out of the flow, one background
 
 The owner asked to drop the animated Dungine splash from the intro (code and files stay) and to give the Dungine image the same background as the Shovelchick Games screen. `Flow.json` is now `StudioLogo`, `Title`, `Board`; `DungineIntro` is still a valid flow name, so adding it back restores the video. Every image now sits on the first image's corner colour (or `backgroundColor` if set) instead of its own, so both screens match exactly. **Not verified:** on screen.
+
+## Follow-up: Dungine image recoloured
+
+The owner supplied a "Powered by Dungine" image and asked for its cream background to match the Shovelchick Games image, replacing the one in the source. The paper was measured at about (253, 225, 185) against the logo's (252, 239, 217), and every paper-like pixel was scaled toward the logo's tone, weighted by how paper-coloured and bright it is, so the black ink, the flames and the red eyes keep their colours. Edge pixels now read within a few levels of the logo's (each image has its own paper grain of about ±3). The result replaces `Game/StudioLogo/PoweredByDungine.png`. **Not verified:** on screen, for a visible seam at the picture's edge during the push.

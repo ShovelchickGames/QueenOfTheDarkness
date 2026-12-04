@@ -39,3 +39,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 021 | 2026-12-04 | [Smaller title header](021-smaller-title-header.md) | "VEIL / LOOM" on the title screen is 25% smaller (`headerWidthFraction`, `headerMaxHeightFraction`). |
 | 022 | 2026-12-04 | [Phase triangles remembered](022-phase-triangles-remembered.md) | Phase-strip triangles default to off; clicks are saved to `preferences.json` in the player's app-data folder. |
 | 023 | 2026-12-04 | [Studio logo](023-studio-logo.md) | A still Shovelchick Games logo, 3 seconds, no music, replaces the animated intro in `Flow.json`; the animated intro is kept. |
+| 024 | 2026-12-04 | [Unlimited keywords](024-unlimited-keywords.md) | 2ED keywords mapped onto Unlimited cards (and their Alpha and Beta reprints): 14 cards now, the rest recorded for Stage B; three groups flagged. |
