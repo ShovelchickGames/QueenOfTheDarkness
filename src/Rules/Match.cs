@@ -32,6 +32,7 @@ internal sealed class PlayerState
         Life = rules.StartingLife;
         Slots = new CardDefinition?[rules.BoardSlots];
         CastThisTurn = new bool[rules.BoardSlots];
+        Tired = new bool[rules.BoardSlots];
         Damage = new int[rules.BoardSlots];
         Bonus = new int[rules.BoardSlots];
         Occupants = new int[rules.BoardSlots];
@@ -60,6 +61,9 @@ internal sealed class PlayerState
 
     /// <summary>Marks the slots filled during the current turn.</summary>
     internal bool[] CastThisTurn { get; }
+
+    /// <summary>Marks the creatures that are tired: they cannot attack until their side's next turn begins.</summary>
+    internal bool[] Tired { get; }
 
     /// <summary>The damage on the card in each slot.</summary>
     internal int[] Damage { get; }
@@ -139,6 +143,7 @@ internal sealed class PlayerState
         Damage[slot] = 0;
         Bonus[slot] = 0;
         Occupants[slot] = 0;
+        Tired[slot] = false;
     }
 }
 
@@ -148,9 +153,12 @@ internal sealed class PlayerState
 /// <param name="Card">The attacking card.</param>
 /// <param name="Blocker">The card opposite, or <see langword="null"/> if the attack hit the other side.</param>
 /// <param name="BlockerDestroyed">True if the attack sent the blocker to the discard pile.</param>
+/// <param name="ExcessDamage">The damage beyond the blocker that went to the other side.</param>
+/// <param name="BlockerRevived">True if the blocker would have been destroyed, and was kept by paying for its Revive.</param>
+/// <param name="LifeGained">The life the attacker's side gained from the attack, from Lifedrain.</param>
 internal sealed record AttackResult(
     Side Attacker, int Slot, CardDefinition Card, CardDefinition? Blocker, bool BlockerDestroyed,
-    int ExcessDamage = 0);
+    int ExcessDamage = 0, bool BlockerRevived = false, int LifeGained = 0);
 
 /// <summary>A spell, as resolved.</summary>
 /// <param name="Caster">The side that cast it.</param>
@@ -277,7 +285,7 @@ internal sealed class Match
         // A creature needs room; a spell that is cast on a creature needs something to hit.
         CardDefinition card = side.Hand[handIndex];
         return card.Type == CardType.Creature ? Array.IndexOf(side.Slots, null) >= 0
-            : !card.NeedsTarget || Array.Exists(this[TargetSide(handIndex)].Slots, c => c is not null);
+            : !card.NeedsTarget || HasTarget(card, this[TargetSide(handIndex)]);
     }
 
     /// <summary>Checks whether a side may cast an interrupt from its hand now, on either side's turn.</summary>
@@ -295,8 +303,7 @@ internal sealed class Match
         }
 
         CardDefinition card = caster.Hand[handIndex];
-        return !card.NeedsTarget
-            || Array.Exists(this[TargetSideOf(side, card)].Slots, c => c is not null);
+        return !card.NeedsTarget || HasTarget(card, this[TargetSideOf(side, card)]);
     }
 
     /// <summary>Checks whether a side may cast an interrupt at a particular slot.</summary>
@@ -311,7 +318,7 @@ internal sealed class Match
 
         CardDefinition card = this[side].Hand[handIndex];
         return !card.NeedsTarget
-            || (slot >= 0 && slot < Rules.BoardSlots && this[TargetSideOf(side, card)].Slots[slot] is not null);
+            || (slot >= 0 && slot < Rules.BoardSlots && CanTarget(card, this[TargetSideOf(side, card)].Slots[slot]));
     }
 
     /// <summary>Casts an interrupt. It joins the stack and does nothing until <see cref="ResolveStack"/>.</summary>
@@ -370,7 +377,7 @@ internal sealed class Match
         CardDefinition? target = card.NeedsTarget ? owner.Slots[slot] : null;
         bool destroyed = false;
         if (card.Damage > 0)
-            destroyed = Hit(owner, slot, card.Damage);
+            destroyed = Hit(owner, slot, card.Damage, card, out _);
         else if (card.DefenseBonus > 0)
             owner.Bonus[slot] += card.DefenseBonus;
         self.Life += card.Heal;
@@ -403,17 +410,38 @@ internal sealed class Match
             return true;
 
         return slot >= 0 && slot < Rules.BoardSlots && (card.IsSpell
-            ? this[TargetSide(handIndex)].Slots[slot] is not null
+            ? CanTarget(card, this[TargetSide(handIndex)].Slots[slot])
             : this[Current].Slots[slot] is null);
     }
 
-    /// <summary>Checks whether a creature is waiting out the turn it was cast.</summary>
+    /// <summary>Tells whether a spell may be cast on a creature: there is one, and it is not protected from the spell's colour.</summary>
+    /// <param name="spell">The spell.</param>
+    /// <param name="creature">The creature in the slot, or <see langword="null"/> if it is empty.</param>
+    /// <returns><see langword="true"/> if the spell may target the creature.</returns>
+    public static bool CanTarget(CardDefinition spell, CardDefinition? creature) =>
+        creature is not null && !IsProtectedFrom(creature, spell);
+
+    /// <summary>Tells whether a creature has Ward against a card's colour, as in Magic's protection.</summary>
+    /// <param name="creature">The creature that may be protected.</param>
+    /// <param name="source">The card that would damage, block or target it.</param>
+    /// <returns><see langword="true"/> if the creature's Ward names the source's colour.</returns>
+    public static bool IsProtectedFrom(CardDefinition creature, CardDefinition source) =>
+        source.Color is { } color && creature.KeywordOf(KeywordRule.Ward)?.Color == color;
+
+    /// <summary>Finds whether a spell has a creature it may target on a side.</summary>
+    private static bool HasTarget(CardDefinition spell, PlayerState side) =>
+        Array.Exists(side.Slots, creature => CanTarget(spell, creature));
+
+    /// <summary>Checks whether a creature cannot attack now: it was cast this turn without Swift, or it is tired.</summary>
     /// <param name="side">The side the slot belongs to.</param>
     /// <param name="slot">The slot, counted from zero.</param>
-    /// <returns>True until that turn ends, if new cards cannot attack.</returns>
+    /// <returns>True until that turn ends for a new card, if new cards cannot attack; until its side's next turn for a tired one.</returns>
     public bool IsAsleep(Side side, int slot) =>
-        side == Current && Phase != TurnPhase.Over && !Rules.NewCardsCanAttack
-        && this[side].Slots[slot] is not null && this[side].CastThisTurn[slot];
+        this[side].Slots[slot] is { } card && Phase != TurnPhase.Over
+        && (this[side].Tired[slot] || (side == Current && this[side].CastThisTurn[slot] && !CanAttackWhenCast(card)));
+
+    /// <summary>Tells whether a card may attack on the turn it is cast: the rules allow it, or it has Swift.</summary>
+    private bool CanAttackWhenCast(CardDefinition card) => Rules.NewCardsCanAttack || card.Has(KeywordRule.Swift);
 
     /// <summary>Casts a card from the current side's hand.</summary>
     /// <param name="handIndex">The card's position in the hand.</param>
@@ -451,15 +479,27 @@ internal sealed class Match
         return true;
     }
 
-    /// <summary>Damages the creature in a slot.</summary>
+    /// <summary>Damages the creature in a slot. A creature with Ward against the damage's colour takes none.</summary>
     /// <param name="owner">The side the creature belongs to.</param>
     /// <param name="slot">A slot that holds a creature.</param>
     /// <param name="damage">The damage done.</param>
+    /// <param name="source">The card doing the damage.</param>
+    /// <param name="revived">True if the creature would have been destroyed and was kept by its Revive.</param>
     /// <returns>True if the creature was destroyed.</returns>
-    private bool Hit(PlayerState owner, int slot, int damage)
+    private bool Hit(PlayerState owner, int slot, int damage, CardDefinition source, out bool revived)
     {
+        revived = false;
+        if (IsProtectedFrom(owner.Slots[slot]!, source))
+            return false;
+
         if (damage >= owner.DefenseAt(slot))
         {
+            if (TryRevive(owner, slot))
+            {
+                revived = true;
+                return false;
+            }
+
             owner.DiscardFromSlot(slot);
             return true;
         }
@@ -467,6 +507,28 @@ internal sealed class Match
         if (Rules.DamageCarriesOver)
             owner.Damage[slot] += damage;
         return false;
+    }
+
+    /// <summary>
+    /// Keeps a creature that would be destroyed if it has Revive and its side can pay for it, as Magic's regenerate does:
+    /// the Mana is spent, its damage is removed, and it is tired. It may be paid again for each time it would be destroyed.
+    /// </summary>
+    /// <param name="owner">The side the creature belongs to.</param>
+    /// <param name="slot">The creature's slot.</param>
+    /// <returns>True if the creature was kept.</returns>
+    private bool TryRevive(PlayerState owner, int slot)
+    {
+        if (owner.Slots[slot]!.KeywordOf(KeywordRule.Revive)?.Cost is not { } cost)
+            return false;
+
+        if (cost > (Rules.CastingSpendsMana ? owner.Mana : owner.ManaWell))
+            return false;
+
+        if (Rules.CastingSpendsMana)
+            owner.Mana -= cost;
+        owner.Damage[slot] = 0;
+        owner.Tired[slot] = true;
+        return true;
     }
 
     /// <summary>Ends the current side's casting. Does nothing outside the play phase.</summary>
@@ -493,14 +555,18 @@ internal sealed class Match
         while (_nextAttackSlot < Rules.BoardSlots)
         {
             int slot = _nextAttackSlot++;
-            if (attacker.Slots[slot] is not { } card
-                || (attacker.CastThisTurn[slot] && !Rules.NewCardsCanAttack))
+            if (attacker.Slots[slot] is not { } card || attacker.Tired[slot]
+                || (attacker.CastThisTurn[slot] && !CanAttackWhenCast(card)))
             {
                 continue;
             }
 
+            // A creature with Ward cannot be blocked by a creature of that colour.
             CardDefinition? blocker = defender.Slots[slot];
-            bool destroyed = false;
+            if (blocker is not null && IsProtectedFrom(card, blocker))
+                blocker = null;
+
+            bool destroyed = false, revived = false;
             int excess = 0;
             if (blocker is null)
             {
@@ -508,12 +574,12 @@ internal sealed class Match
                 if (defender.Life <= 0)
                     End(winner: Current);
             }
-            else
+            else if (!IsProtectedFrom(blocker, card))
             {
-                // The blocker takes the damage; the rules say whether what it cannot take goes on to its side.
+                // The blocker takes the damage; with Overrun (or a rule that says so) what it cannot take goes on to its side.
                 int beyond = card.Attack - defender.DefenseAt(slot);
-                destroyed = Hit(defender, slot, card.Attack);
-                if (destroyed && Rules.ExcessDamageHitsPlayer && beyond > 0)
+                destroyed = Hit(defender, slot, card.Attack, card, out revived);
+                if ((destroyed || revived) && beyond > 0 && (Rules.ExcessDamageHitsPlayer || card.Has(KeywordRule.Overrun)))
                 {
                     excess = beyond;
                     defender.Life -= excess;
@@ -522,7 +588,10 @@ internal sealed class Match
                 }
             }
 
-            return new AttackResult(Current, slot, card, blocker, destroyed, excess);
+            // Lifedrain: the damage the creature deals also gains its side that much life; none was dealt to a creature that has Ward against it.
+            int gained = card.Has(KeywordRule.Lifedrain) && (blocker is null || !IsProtectedFrom(blocker, card)) ? card.Attack : 0;
+            attacker.Life += gained;
+            return new AttackResult(Current, slot, card, blocker, destroyed, excess, revived, gained);
         }
 
         // Otherwise the spent mana shows until this side's next turn fills the well.
@@ -575,6 +644,7 @@ internal sealed class Match
         side.ManaWell = side.ManaWell == 0 ? Rules.ManaWellStart : side.ManaWell + Rules.ManaWellIncrease;
         side.Mana = side.ManaWell;
         Array.Clear(side.CastThisTurn);
+        Array.Clear(side.Tired);
         if (Rules.DefenseBonusLasts == BonusDuration.UntilNextTurn)
             EndBonuses(side);
         Phase = TurnPhase.Play;

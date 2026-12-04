@@ -18,3 +18,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | --- | --- | --- | --- |
 | 001 | 2026-12-03 | [Setting up from The Lich King](001-setup.md) | The Lich King's engine and content come across under the new name. |
 | 002 | 2026-12-03 | [A taller board for taller screens](002-taller-board-for-taller-screens.md) | The board grows from 16:9 up to about 16:10 in a taller window, so a Mac's full screen has no bars; what is left is a surround from data. |
+| 003 | 2026-12-03 | [Keywords, stage A](003-keywords-stage-a.md) | The eleven official keywords are defined in data; Swift, Lifedrain, Overrun, Ward and Revive work, in Magic's way, and creatures show them on their cards. |

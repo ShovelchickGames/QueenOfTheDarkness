@@ -158,12 +158,22 @@ internal sealed record CampaignRules(CampaignStep AfterWin, CampaignStep AfterLo
 /// <param name="Draw">The cards a spell has its caster draw.</param>
 /// <param name="Mana">The mana a spell adds to its caster's Mana Well, and to the mana they have now.</param>
 /// <param name="Rarity">The card's rarity, one of those in Card/Rarities.json; none if the card has no rarity yet.</param>
+/// <param name="Keywords">The keywords a creature has, defined in Card/Keywords.json; none if it has none.</param>
 internal sealed record CardDefinition(
     string Id, string Name, int Cost, int Attack = 0, int Defense = 0,
     CardType Type = CardType.Creature, int Damage = 0, int DefenseBonus = 0,
     string? Effect = null, string? Color = null, string? Subtype = null,
-    int Heal = 0, int Draw = 0, int Mana = 0, string? Rarity = null)
+    int Heal = 0, int Draw = 0, int Mana = 0, string? Rarity = null, CardKeyword[]? Keywords = null)
 {
+    /// <summary>Finds the keyword with a behaviour, if the card has it.</summary>
+    /// <param name="rule">The behaviour.</param>
+    /// <returns>The keyword, with its colour or cost, or <see langword="null"/>.</returns>
+    public CardKeyword? KeywordOf(KeywordRule rule) => Keywords?.FirstOrDefault(keyword => keyword.Rule == rule);
+
+    /// <summary>Tells whether the card has a keyword with a behaviour.</summary>
+    /// <param name="rule">The behaviour.</param>
+    public bool Has(KeywordRule rule) => KeywordOf(rule) is not null;
+
     /// <summary>True for a ritual or an interrupt.</summary>
     public bool IsSpell => Type is CardType.Ritual or CardType.Interrupt;
 
@@ -188,7 +198,12 @@ internal sealed record CardDefinition(
         : Mana != other.Mana ? "its mana"
         : Color != other.Color ? "its color"
         : Subtype != other.Subtype ? "its subtype"
+        : !SameKeywords(Keywords, other.Keywords) ? "its keywords"
         : null;
+
+    private static bool SameKeywords(CardKeyword[]? first, CardKeyword[]? second) =>
+        (first ?? []).OrderBy(k => k.Name, StringComparer.Ordinal).SequenceEqual(
+            (second ?? []).OrderBy(k => k.Name, StringComparer.Ordinal));
 
     /// <summary>Checks that the card has the numbers its type uses, and no others.</summary>
     /// <param name="file">The file naming the card, used in the error message.</param>

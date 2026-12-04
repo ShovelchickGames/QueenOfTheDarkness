@@ -37,6 +37,7 @@ internal sealed class CardRenderer
     private readonly Dictionary<string, string> _cardArt;
     private readonly RaritySettings _raritySettings;
     private readonly CardText _text;
+    private readonly KeywordSettings _keywords;
     private readonly Dictionary<(Texture2D, float, float), Color> _frameInk = [];
     private bool _largeCard;
     private bool _compactCard;
@@ -68,6 +69,7 @@ internal sealed class CardRenderer
         _cardFont = cardFont;
         _setIcons = setIcons;
         _cardArt = cardArt;
+        _keywords = data.LoadKeywords();
         _raritySettings = raritySettings;
         _text = new CardText(cardFont.Width, settings.Text);
     }
@@ -332,10 +334,9 @@ internal sealed class CardRenderer
         _cardFont.DrawLeft(_sprites, kind, Top(type.X, typeBaseline, type.Size), type.Size * scale, ink,
             compact ? float.MaxValue : type.MaxWidth * scale);
 
-        if (spell)
+        string summary = spell ? _text.SpellSummary(card) : _keywords.TextFor(card);
+        if (summary.Length > 0)
         {
-            BoardText text = _settings.Text;
-            string summary = _text.SpellSummary(card);
             FrameRules rules = compact ? frame.Compact.Rules : frame.Rules;
             int row = 0;
             List<string> lines;
@@ -352,7 +353,8 @@ internal sealed class CardRenderer
                 row++;
             }
         }
-        else
+
+        if (!spell)
         {
             FrameLine stats = compact ? frame.Compact.Stats : frame.Stats;
             string attack = Template.Fill(_settings.Text.Stats, ("attack", card.Attack));

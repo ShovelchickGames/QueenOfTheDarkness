@@ -1,8 +1,8 @@
 {
   "campaign": { "afterWin": "Next", "afterLoss": "Restart", "afterFinalWin": "Restart" },
   "player": {
-    "character": "Actor/Shagobeth/Shagobeth.json",
-    "portrait": "Actor/Shagobeth/Shagobeth-Portrait.png"
+    "character": "Actor/Dronningen/Dronningen.json",
+    "portrait": "Actor/Dronningen/Dronningen-Portrait.png"
   },
   "opponents": [
     {

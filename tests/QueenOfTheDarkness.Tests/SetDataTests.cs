@@ -29,7 +29,7 @@ public class SetDataTests
         }
     }
 
-    /// <summary>Alpha carries over only color, type, cost and attack/defense, and shares no card name with a set other than its reprint, Beta.</summary>
+    /// <summary>Alpha carries over only color, type, cost and attack/defense, and shares no card name with a set other than its reprints, Beta and Unlimited.</summary>
     [Fact]
     public void AlphaHasItsOwnCards()
     {
@@ -43,7 +43,7 @@ public class SetDataTests
         var others = new HashSet<string>(
             Directory.GetDirectories(Path.Combine(AppContext.BaseDirectory, "AppData", "Set"))
                 .Select(Path.GetFileName)
-                .Where(name => name is not ("Alpha" or "Beta"))
+                .Where(name => name is not ("Alpha" or "Beta" or "Unlimited"))
                 .SelectMany(name => data.Load<SetFile>($"Set/{name}/{name}.json").Cards)
                 .Select(card => card.Name));
         Assert.DoesNotContain(alpha.Cards, card => others.Contains(card.Name));
@@ -73,19 +73,20 @@ public class SetDataTests
         Assert.Contains(data.LoadSetIcons(), icon => icon.Key == "BETA");
     }
 
-    /// <summary>The player, Shagobeth, plays a deck of forty purple cards from Beta, with no more than three of one.</summary>
+    /// <summary>The player, Dronningen, plays a deck of forty green cards from Unlimited, with no more than three of one.</summary>
     [Fact]
-    public void ShagobethPlaysAPurpleBetaDeck()
+    public void DronningenPlaysAGreenUnlimitedDeck()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         GameRules rules = data.Load<GameRules>("Rules/Rules.json");
         MatchSettings setup = data.Load<MatchSettings>("Match.json");
-        Assert.Equal("Actor/Shagobeth/Shagobeth.json", setup.Player.Character);
+        Assert.Equal("Actor/Dronningen/Dronningen.json", setup.Player.Character);
+        Assert.Equal("Green", Assert.Single(Assert.IsType<string[]>(data.Load<CharacterData>(setup.Player.Character).Colors)));
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", setup.Player.Portrait)));
         List<CardDefinition> deck = data.LoadDeck(setup.Player, rules);
         Assert.Equal(40, deck.Count);
-        Assert.All(deck, card => Assert.StartsWith("BETA-", card.Id));
-        Assert.All(deck, card => Assert.Equal("Purple", card.Color));
+        Assert.All(deck, card => Assert.StartsWith("UNLT-", card.Id));
+        Assert.All(deck, card => Assert.Equal("Green", card.Color));
         Assert.True(deck.GroupBy(card => card.Id).All(group => group.Count() <= 3));
         Assert.InRange(deck.Count(card => card.Type == CardType.Creature), 20, 30);
         Assert.Contains(deck, card => card.Type == CardType.Interrupt);
@@ -197,8 +198,8 @@ public class SetDataTests
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         GameRules rules = data.Load<GameRules>("Rules/Rules.json");
         CardSet library = data.LoadSets();
-        Assert.Equal(1043, library.Cards.Length);
-        Assert.Equal(1043, library.Cards.Select(card => card.Id).Distinct().Count());
+        Assert.Equal(1320, library.Cards.Length);
+        Assert.Equal(1320, library.Cards.Select(card => card.Id).Distinct().Count());
         Assert.All(library.Cards, card => card.Validate("library"));
 
         CardFrameSettings frames = data.Load<CardFrameSettings>("Card/Frames.json");

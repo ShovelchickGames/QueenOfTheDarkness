@@ -40,7 +40,7 @@ The owner's runs, logged with `QOTD_DIAGNOSTICS=<file path>` (a path also writes
 
 The fix that the owner confirmed: on macOS the game no longer limits the window's largest size (`LimitWindowSize`; the 16:9 sizing of a dragged window already clamps to the largest play window), so the green button gives the system's own full screen. The game accepts it (`FollowMacFullScreen`: it does not ask for full screen again) and uses the window's reported size as the drawing area, so the board grows to 1512×982's shape. The game follows the system out of full screen. Ctrl+Cmd+F, from `Game/Input.json`, also works. Windows keeps its window limit and its own full-screen code, unchanged.
 
-Not resolved: the owner reported that the Forfeit question did not respond while this was under way. No change touched the question's own code, and it was not looked at again after the full-screen fix.
+The Forfeit question, which the owner found unresponsive while this was under way, answers again with this fix. No change touched the question's own code, so the likeliest cause was the game bouncing in and out of full screen; that is a reading, not something that was traced.
 
 ## Decisions and trade-offs
 

@@ -87,6 +87,8 @@ internal sealed class GameData(string root) : IDisposable
         Dictionary<string, (CardDefinition Card, string File)> cards = [];
         Dictionary<string, (CardDefinition Card, string File)> byName = [];
         string[]? rarities = null;
+        KeywordSettings? keywords = null;
+        string[]? colors = null;
         void Add(string file, IEnumerable<CardDefinition> found)
         {
             foreach (CardDefinition card in found)
@@ -100,6 +102,13 @@ internal sealed class GameData(string root) : IDisposable
                         throw new InvalidDataException(
                             $"{file}: the card \"{card.Id}\" has the rarity \"{rarity}\"; Card/Rarities.json lists {string.Join(", ", rarities)}.");
                     }
+                }
+
+                if (card.Keywords is { Length: > 0 })
+                {
+                    keywords ??= LoadKeywords();
+                    colors ??= [.. Load<CardFrameSettings>(Load<BoardSettings>("GameBoard/GameBoard.json").CardFrames).Frames.Keys];
+                    keywords.CheckCard(card, colors, file);
                 }
 
                 if (!cards.TryAdd(card.Id, (card, file)))
@@ -165,6 +174,11 @@ internal sealed class GameData(string root) : IDisposable
             ? new CardSet([.. cards.Values.Select(entry => entry.Card)])
             : throw new InvalidDataException($"{root} has no cards in {string.Join(", ", [library.SetFolder, .. library.OwnerFolders])}.");
     }
+
+    /// <summary>Reads the keywords cards may have.</summary>
+    /// <returns>The keywords.</returns>
+    /// <exception cref="InvalidDataException">Card/Keywords.json is missing or is not valid.</exception>
+    public KeywordSettings LoadKeywords() => Load<KeywordSettings>("Card/Keywords.json").Validate("Card/Keywords.json");
 
     /// <summary>Reads where the game's cards are kept.</summary>
     /// <returns>The folders of the sets and of those that own cards, and the type of the cards' art.</returns>

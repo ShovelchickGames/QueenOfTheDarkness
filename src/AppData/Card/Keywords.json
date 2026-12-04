@@ -1,0 +1,15 @@
+{
+  "keywords": [
+    { "name": "Formation", "parameter": "None", "label": "Formation", "reminder": "Banding: it can attack or block in a group with others, and the group's owner divides the damage." },
+    { "name": "Quickstrike", "parameter": "None", "label": "Quickstrike", "reminder": "First strike: it deals combat damage before creatures without Quickstrike." },
+    { "name": "Aerial", "parameter": "None", "label": "Aerial", "reminder": "Flying: it can be blocked only by creatures with Aerial or Intercept." },
+    { "name": "Ward", "parameter": "Color", "label": "Ward {color}", "reminder": "Protection: it cannot be damaged, blocked or targeted by {color} cards." },
+    { "name": "Overrun", "parameter": "None", "label": "Overrun", "reminder": "Trample: damage beyond what its blocker can take goes to the other side." },
+    { "name": "Revive", "parameter": "Cost", "label": "Revive {cost}", "reminder": "Regenerate: when it would be destroyed, pay {cost} Mana to keep it, with its damage removed, tired." },
+    { "name": "Alert", "parameter": "None", "label": "Alert", "reminder": "Vigilance: attacking does not tire it." },
+    { "name": "Guardian", "parameter": "None", "label": "Guardian", "reminder": "Defender: it cannot attack." },
+    { "name": "Intercept", "parameter": "None", "label": "Intercept", "reminder": "Reach: it can block creatures with Aerial." },
+    { "name": "Swift", "parameter": "None", "label": "Swift", "reminder": "Haste: it can attack the turn it is cast." },
+    { "name": "Lifedrain", "parameter": "None", "label": "Lifedrain", "reminder": "Lifelink: damage it deals also gains its owner that much life." }
+  ]
+}

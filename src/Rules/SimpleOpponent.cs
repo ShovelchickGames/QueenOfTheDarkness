@@ -129,7 +129,7 @@ internal static class SimpleOpponent
 
             PlayerState row = match[match.TargetSide(best)];
             IEnumerable<int> creatures = Enumerable.Range(0, match.Rules.BoardSlots)
-                .Where(s => row.CardAt(s) is not null);
+                .Where(s => Match.CanTarget(card, row.CardAt(s)));
             if (card.Damage == 0)
                 return (best, behavior.BonusTarget == BoardEnd.Leftmost ? creatures.First() : creatures.Last());
 
