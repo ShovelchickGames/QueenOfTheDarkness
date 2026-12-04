@@ -429,7 +429,12 @@ internal sealed record LifeChangeStyle(float FadeInSeconds, float HoldSeconds, f
 /// <param name="Label">The words shown.</param>
 /// <param name="During">The game's own turn state (<c>Play</c> or <c>Battle</c>) in which this phase is lit, or none if the game does nothing for this phase yet.</param>
 /// <param name="Tooltip">What the tip says when the pointer rests on the phase's icon; none shows no tip.</param>
-internal sealed record TurnPhaseName(string Label, string? During, string? Tooltip = null);
+internal sealed record TurnPhaseName(string Label, string? During, TipText? Tooltip = null);
+
+/// <summary>The words of a tip: the topic, shown in bold, and the description on the line below.</summary>
+/// <param name="Title">The topic, such as Mana.</param>
+/// <param name="Text">The description.</param>
+internal sealed record TipText(string Title, string Text);
 
 /// <summary>What the tip says when the pointer rests on each counter beside a portrait; the same for both sides.</summary>
 /// <param name="Mana">The mana counter, when mana is spent to cast cards.</param>
@@ -438,7 +443,7 @@ internal sealed record TurnPhaseName(string Label, string? During, string? Toolt
 /// <param name="Deck">The deck counter.</param>
 /// <param name="Discard">The discard counter.</param>
 /// <param name="Destroyed">The removed (destroyed) counter.</param>
-internal sealed record CounterTips(string Mana, string ManaWell, string Life, string Deck, string Discard, string Destroyed);
+internal sealed record CounterTips(TipText Mana, TipText ManaWell, TipText Life, TipText Deck, TipText Discard, TipText Destroyed);
 
 /// <summary>How the tip shown while the pointer rests on a counter or a phase looks.</summary>
 /// <param name="TextSize">The size of the words.</param>

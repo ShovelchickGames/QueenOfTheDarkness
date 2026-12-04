@@ -19,6 +19,10 @@ The owner asked for tooltips when the player hovers over the mana, life, deck, d
 - The curved bands are tested as the rectangle round them, so a corner of the box beside a curve may show a tip a little off the band. The pile boxes are tested only in the combined style that ships; the old three-circle style has no tips.
 - The words I wrote are my reading of the rules (for example "Start: the turn begins"); the owner may want to reword them.
 
+## Follow-up: portraits, and bold topics
+
+The owner asked for tips on the portrait images too, and for every tip to show its topic in bold, without a colon, with the description on the next line. A tip is now a topic and a description (`{ "title": ..., "text": ... }` in `text.tooltips` and in each phase's `tooltip`); the topic is drawn in the board's bold font and the description below it in the regular one. The portrait of either side shows the character's name as the topic and its `description` from the character file below; a portrait with no description shows no tip. The counters' boxes are tested first, so the bands on the ring keep their own tips.
+
 ## Verification
 
 Build 0 warnings; 107 tests pass. **Not verified:** on screen, including where each tip shows and that the boxes match the bands.

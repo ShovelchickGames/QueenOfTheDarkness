@@ -43,7 +43,7 @@ internal sealed class GameBoardScene : IScene
     private readonly List<float> _raise = [];
 
     /// <summary>The tip the pointer is resting on, how long it has rested there, and where the pointer is.</summary>
-    private string? _tip;
+    private TipText? _tip;
     private float _tipSeconds;
 
     /// <summary>Cards drawn from the deck that are still flying from the portrait to the hand, and how long each has flown.</summary>
@@ -1336,7 +1336,7 @@ internal sealed class GameBoardScene : IScene
     /// <param name="seconds">Time since the previous update.</param>
     private void FollowTip(float seconds)
     {
-        string? now = _zoom is null && _dragged is null && _match.Phase != TurnPhase.Over ? TipAt(_pointer) : null;
+        TipText? now = _zoom is null && _dragged is null && _match.Phase != TurnPhase.Over ? TipAt(_pointer) : null;
         if (now != _tip)
         {
             _tip = now;
@@ -1350,15 +1350,26 @@ internal sealed class GameBoardScene : IScene
 
     /// <summary>The words of the tip for what is under a point: a counter beside a portrait or a phase's icon.</summary>
     /// <param name="point">The point in design pixels.</param>
-    private string? TipAt(Point point)
+    private TipText? TipAt(Point point)
     {
         CounterTips tips = _settings.Text.Tooltips;
         foreach (Side side in new[] { Side.Opponent, Side.Player })
         {
-            foreach ((Rectangle area, string words) in CounterAreas(side, tips))
+            foreach ((Rectangle area, TipText words) in CounterAreas(side, tips))
             {
                 if (area.Contains(point))
                     return words;
+            }
+        }
+
+        // The portrait inside its outer ring: the character's name and description.
+        foreach (Side side in new[] { Side.Opponent, Side.Player })
+        {
+            var middle = new Vector2(ColumnX(), PortraitCentreY(side));
+            if (Vector2.Distance(middle, point.ToVector2()) <= RingRadii(side).Outer
+                && _sides[side].Character is { Description: { Length: > 0 } description } who)
+            {
+                return new TipText(who.Name, description);
             }
         }
 
@@ -1383,7 +1394,7 @@ internal sealed class GameBoardScene : IScene
     /// </summary>
     /// <param name="side">The side.</param>
     /// <param name="tips">What each counter's tip says.</param>
-    private List<(Rectangle Area, string Words)> CounterAreas(Side side, CounterTips tips)
+    private List<(Rectangle Area, TipText Words)> CounterAreas(Side side, CounterTips tips)
     {
         BoardText text = _settings.Text;
         PlayerState state = _match[side];
@@ -1396,7 +1407,7 @@ internal sealed class GameBoardScene : IScene
         float lifeThickness = _manaFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
         // The ends of a band curve towards the middle: its box ends at the inner edge of its ends.
         float Inner(float halfLength) => MathF.Sqrt(MathF.Max(0, pictureRadius * pictureRadius - halfLength * halfLength));
-        var areas = new List<(Rectangle, string)>();
+        var areas = new List<(Rectangle, TipText)>();
 
         string mana = _match.Rules.CastingSpendsMana
             ? Template.Fill(text.Mana, ("value", state.Mana), ("well", state.ManaWell))
@@ -1421,7 +1432,7 @@ internal sealed class GameBoardScene : IScene
             float thickness = PileThickness(words);
             float length = _manaFont.CapHeightFraction * piles.TextSize + 2 * piles.VerticalPadding;
             float pitch = length + piles.BoxGap;
-            string[] meanings = [tips.Deck, tips.Discard, tips.Destroyed];
+            TipText[] meanings = [tips.Deck, tips.Discard, tips.Destroyed];
             for (int row = -1; row <= 1; row++)
             {
                 float down = row * pitch;
@@ -1444,10 +1455,10 @@ internal sealed class GameBoardScene : IScene
         if (_tip is null || _tipSeconds < style.DelaySeconds)
             return;
 
-        // Wrap the words into lines no wider than the most allowed.
+        // The topic in bold, then the description on the next lines, wrapped no wider than the most allowed.
         var lines = new List<string>();
         string line = "";
-        foreach (string word in _tip.Split(' '))
+        foreach (string word in _tip.Text.Split(' '))
         {
             string tried = line.Length == 0 ? word : $"{line} {word}";
             if (line.Length > 0 && _manaFont.Width(tried, style.TextSize) > style.MaxWidth)
@@ -1463,18 +1474,22 @@ internal sealed class GameBoardScene : IScene
 
         lines.Add(line);
         float lineHeight = _manaFont.LineHeightFraction * style.TextSize;
-        float width = lines.Max(row => _manaFont.Width(row, style.TextSize)) + 2 * style.Padding;
-        float height = lines.Count * lineHeight + 2 * style.Padding;
+        float titleHeight = _font.LineHeightFraction * style.TextSize;
+        float width = Math.Max(_font.Width(_tip.Title, style.TextSize), lines.Max(row => _manaFont.Width(row, style.TextSize)))
+            + 2 * style.Padding;
+        float height = titleHeight + lines.Count * lineHeight + 2 * style.Padding;
         Rectangle view = Visible();
         int x = (int)MathF.Round(Math.Clamp(_pointer.X + style.PointerGap, view.Left, Math.Max(view.Left, view.Right - width)));
         int y = (int)MathF.Round(Math.Clamp(_pointer.Y + style.PointerGap, view.Top, Math.Max(view.Top, view.Bottom - height)));
         var box = new Rectangle(x, y, (int)MathF.Ceiling(width), (int)MathF.Ceiling(height));
         _rounded.Fill(_sprites, box, style.CornerRadius, style.Fill);
         _rounded.Outline(_sprites, box, style.CornerRadius, 1, style.Border);
+        _font.DrawLeft(_sprites, _tip.Title, new Vector2(box.X + style.Padding, box.Y + style.Padding), style.TextSize,
+            style.TextColor);
         for (int i = 0; i < lines.Count; i++)
         {
-            _manaFont.DrawLeft(_sprites, lines[i], new Vector2(box.X + style.Padding, box.Y + style.Padding + i * lineHeight),
-                style.TextSize, style.TextColor);
+            _manaFont.DrawLeft(_sprites, lines[i],
+                new Vector2(box.X + style.Padding, box.Y + style.Padding + titleHeight + i * lineHeight), style.TextSize, style.TextColor);
         }
     }
 
