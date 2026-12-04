@@ -5,7 +5,7 @@
   "cardFrames": "Card/Frames.json",
   "designWidth": 1280,
   "designHeight": 720,
-  "maxDesignHeight": 830,
+  "maxDesignHeight": 720,
   "colors": {
     "background": "#1E3136",
     "opponentHalf": "#192A2F",
