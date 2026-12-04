@@ -93,6 +93,10 @@ public class KeywordTests
         Assert.Contains("Revive 2 (", text);
         Assert.Contains("pay 2 Mana", text);
         Assert.Equal("", data.LoadKeywords().TextFor(Weak));
+
+        // A card in hand shows only the labels.
+        Assert.Equal("Ward Blue, Revive 2", data.LoadKeywords().LabelsFor(Creature("T", 1, 1, "Red", new CardKeyword("Ward", "Blue"), new CardKeyword("Revive", null, 2))));
+        Assert.Equal("", data.LoadKeywords().LabelsFor(Weak));
     }
 
     /// <summary>A creature with Swift attacks the turn it is cast; one without does not, when the rules say new cards wait.</summary>

@@ -340,7 +340,8 @@ internal sealed class CardRenderer
         _cardFont.DrawLeft(_sprites, kind, Top(type.X, typeBaseline, type.Size), type.Size * scale, ink,
             compact ? float.MaxValue : type.MaxWidth * scale);
 
-        string summary = spell ? _text.SpellSummary(card) : _keywords.TextFor(card);
+        // A card in hand shows only its keywords' names; the larger views add what each one means.
+        string summary = spell ? _text.SpellSummary(card) : compact ? _keywords.LabelsFor(card) : _keywords.TextFor(card);
         if (summary.Length > 0)
         {
             FrameRules rules = compact ? frame.Compact.Rules : frame.Rules;

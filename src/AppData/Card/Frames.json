@@ -59,7 +59,7 @@
     "typeBarTop": 51,
     "typeBarBottom": 244.5,
     "rules": {
-      "x": 24, "y": 163, "size": 30, "lineHeight": 33, "maxWidth": 202,
+      "x": 24, "y": 163, "size": 25.4, "lineHeight": 28, "maxWidth": 202,
       "cutoutX": 192, "cutoutTop": 314, "cutoutGap": 6
     },
     "rulesLines": 2,

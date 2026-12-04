@@ -144,6 +144,14 @@ internal sealed record KeywordSettings(KeywordDefinition[] Keywords)
                 : $"{Fill(definition.Label, keyword)} ({Fill(definition.Reminder, keyword)})";
         }));
 
+    /// <summary>Only the keywords' labels, with nothing about what they mean, as a card in hand shows them.</summary>
+    /// <param name="card">The card.</param>
+    /// <returns>The labels, such as "Revive 2, Guardian", or an empty string if the card has no keywords.</returns>
+    public string LabelsFor(CardDefinition card) => card.Keywords is not { Length: > 0 } listed
+        ? ""
+        : string.Join(", ", listed.Select(keyword =>
+            Find(keyword.Name) is { } definition ? Fill(definition.Label, keyword) : keyword.Name));
+
     private static string Fill(string text, CardKeyword keyword) =>
         text.Replace("{color}", keyword.Color ?? "").Replace("{cost}", $"{keyword.Cost}");
 }
