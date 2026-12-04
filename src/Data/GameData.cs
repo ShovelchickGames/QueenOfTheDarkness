@@ -213,6 +213,25 @@ internal sealed class GameData(string root) : IDisposable
         return deck.Build(library ?? LoadSets(), rules.DeckSize, side.Deck ?? side.Character, rules.MaxCopies);
     }
 
+    /// <summary>Reads each set in the set folder, in the order of their folders.</summary>
+    /// <returns>The sets, each with its name, code and cards.</returns>
+    public List<SetFile> LoadSetFiles()
+    {
+        List<SetFile> sets = [];
+        LibrarySettings library = LoadLibrary();
+        string folder = Path.Combine(root, library.SetFolder);
+        foreach (string directory in Directory.Exists(folder)
+            ? Directory.GetDirectories(folder).Order(StringComparer.Ordinal).AsEnumerable() : Array.Empty<string>())
+        {
+            string name = Path.GetFileName(directory);
+            string file = $"{library.SetFolder}/{name}/{name}.json";
+            if (File.Exists(Path.Combine(root, file)))
+                sets.Add(Load<SetFile>(file).Validate(file));
+        }
+
+        return sets;
+    }
+
     /// <summary>Finds the icon of every set that has one.</summary>
     /// <returns>The path inside AppData of each icon image, by the set's code.</returns>
     /// <exception cref="InvalidDataException">A set names an icon that is not in its folder.</exception>

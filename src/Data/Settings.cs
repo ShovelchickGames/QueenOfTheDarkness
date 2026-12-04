@@ -169,6 +169,7 @@ internal sealed record DungineSettings(
 /// <param name="HeaderMaxHeightFraction">The header's maximum height as a part of the window's.</param>
 /// <param name="HeaderTitleGapFraction">The gap between the header and title as a part of the window's height.</param>
 /// <param name="PlayButton">The Play button.</param>
+/// <param name="CollectionButton">The Collection button under it, or none if left out.</param>
 /// <param name="AppearanceSound">Optional WAV file played when the title appears.</param>
 internal sealed record TitleSettings(
     Color BackgroundColor,
@@ -178,6 +179,7 @@ internal sealed record TitleSettings(
     float WordGapFraction,
     PlayButtonSettings PlayButton,
     string? AppearanceSound = null,
+    CollectionButtonSettings? CollectionButton = null,
     int HeaderWordCount = 0,
     float HeaderTopFraction = 0.04f,
     float HeaderWidthFraction = 0.6f,
@@ -191,6 +193,29 @@ internal sealed record TitleSettings(
 /// <param name="MaxSpaceFraction">The most of the space under the title the button may take.</param>
 internal sealed record PlayButtonSettings(
     string Image, float DelaySeconds, float HeightFraction, float MaxSpaceFraction);
+
+/// <summary>The Collection button of the title screen, drawn in the style of the Play button.</summary>
+/// <param name="Text">The words on the button.</param>
+/// <param name="Font">The font file of the words.</param>
+/// <param name="HeightFraction">The button's height as a part of the Play button's.</param>
+/// <param name="GapFraction">The gap above it as a part of the Play button's height.</param>
+/// <param name="Fill">The button's colour.</param>
+/// <param name="TextColor">The words' colour.</param>
+internal sealed record CollectionButtonSettings(
+    string Text, string Font, float HeightFraction, float GapFraction, Color Fill, Color TextColor);
+
+/// <summary>AppData/Game/Collection/Collection.json</summary>
+/// <param name="BackgroundColor">The screen's colour.</param>
+/// <param name="TextColor">The colour of the set's name and the page count.</param>
+/// <param name="ButtonColor">The colour of the buttons.</param>
+/// <param name="ButtonTextColor">The colour of the words on them.</param>
+/// <param name="Font">The font file of the screen's words.</param>
+/// <param name="Columns">The cards in a row of a page.</param>
+/// <param name="Rows">The rows of cards on a page.</param>
+/// <param name="ZoomHeightFraction">The height of an enlarged card as a part of the window's.</param>
+internal sealed record CollectionSettings(
+    Color BackgroundColor, Color TextColor, Color ButtonColor, Color ButtonTextColor, string Font, int Columns, int Rows,
+    float ZoomHeightFraction);
 
 /// <summary>The screens of the game.</summary>
 internal enum SceneId

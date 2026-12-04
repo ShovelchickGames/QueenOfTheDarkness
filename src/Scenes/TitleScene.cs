@@ -16,6 +16,8 @@ internal sealed class TitleScene : IScene
 {
     private readonly GraphicsDevice _device;
     private readonly Func<IScene> _next;
+    private readonly Func<IScene>? _collection;
+    private readonly UiFont? _collectionFont;
     private readonly TitleSettings _settings;
     private readonly SpriteBatch _sprites;
     // The words are trimmed to their letters and drawn at their relative sizes
@@ -23,6 +25,7 @@ internal sealed class TitleScene : IScene
     private readonly Texture2D[] _words;
     private readonly Texture2D _playButton;
     private readonly SoundEffect? _appearanceSound;
+    private readonly Texture2D _pixelTexture;
     private bool _hasDrawnTitle;
     private TimeSpan _time;
 
@@ -30,16 +33,29 @@ internal sealed class TitleScene : IScene
     /// <param name="device">The graphics device to draw with.</param>
     /// <param name="data">The loader for the AppData files.</param>
     /// <param name="next">Makes the screen that Play leads to.</param>
-    public TitleScene(GraphicsDevice device, GameData data, Func<IScene> next)
+    /// <param name="collection">Makes the Collection screen, which the Collection button leads to; there is no button without it.</param>
+    /// <param name="returning">True when coming back from another screen: the buttons are there at once and the sound does not play again.</param>
+    public TitleScene(GraphicsDevice device, GameData data, Func<IScene> next, Func<IScene>? collection = null,
+        bool returning = false)
     {
         _device = device;
         _next = next;
+        _collection = collection;
         _settings = data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json");
         _sprites = new SpriteBatch(device);
+        _pixelTexture = new Texture2D(device, 1, 1);
+        _pixelTexture.SetData([Color.White]);
         _words = [.. _settings.WordImages.Select(image => data.LoadTexture(device, image))];
         _playButton = data.LoadTexture(device, _settings.PlayButton.Image);
         if (_settings.AppearanceSound is { } sound)
             _appearanceSound = data.LoadSound(sound);
+        if (collection is not null && _settings.CollectionButton is { } button)
+            _collectionFont = new UiFont(device, data, button.Font);
+        if (returning)
+        {
+            _time = TimeSpan.FromSeconds(_settings.PlayButton.DelaySeconds);
+            _hasDrawnTitle = true;
+        }
     }
 
     /// <inheritdoc/>
@@ -53,6 +69,8 @@ internal sealed class TitleScene : IScene
                 _time = TimeSpan.FromSeconds(_settings.PlayButton.DelaySeconds);
             else if (Arrange().Button.Contains(input.Pointer))
                 return _next();
+            else if (_collection is not null && CollectionArea() is { } area && area.Contains(input.Pointer))
+                return _collection();
         }
 
         return this;
@@ -103,10 +121,27 @@ internal sealed class TitleScene : IScene
         float titleBottom = titleTop + (title.Sum(word => word.Height) + titleGap * Math.Max(0, title.Length - 1)) * titleScale;
         float space = view.Height - titleBottom;
         float height = Math.Min(view.Height * button.HeightFraction, space * button.MaxSpaceFraction);
+        // With a Collection button the two sit together, centred in the space, and shrink to fit it.
+        float together = _settings.CollectionButton is { } collection && _collectionFont is not null
+            ? 1 + collection.GapFraction + collection.HeightFraction : 1;
+        height = Math.Min(height, space * 0.85f / together);
         float width = height * _playButton.Width / _playButton.Height;
-        var bounds = new Rectangle((int)((view.Width - width) / 2), (int)(titleBottom + (space - height) / 2),
+        var bounds = new Rectangle((int)((view.Width - width) / 2), (int)(titleBottom + (space - height * together) / 2),
             (int)width, (int)height);
         return (headerScale, headerTop, headerGap, titleScale, titleTop, titleGap, bounds);
+    }
+
+    /// <summary>Where the Collection button goes: under the Play button, and the pair moves up if the window is short.</summary>
+    /// <returns>The button's area, or <see langword="null"/> if the screen has no such button.</returns>
+    private Rectangle? CollectionArea()
+    {
+        if (_settings.CollectionButton is not { } collection || _collectionFont is null)
+            return null;
+
+        Rectangle play = Arrange().Button;
+        int height = (int)(play.Height * collection.HeightFraction);
+        int width = Math.Max(play.Width, (int)(_collectionFont.Width(collection.Text, height * 0.55f) + height));
+        return new Rectangle(play.Center.X - width / 2, play.Bottom + (int)(play.Height * collection.GapFraction), width, height);
     }
 
     /// <inheritdoc/>
@@ -122,7 +157,16 @@ internal sealed class TitleScene : IScene
         DrawLines(_words[Math.Clamp(_settings.HeaderWordCount, 0, _words.Length)..], titleTop, titleGap, titleScale);
 
         if (ButtonShown)
+        {
             DrawCentred(_playButton, button.Y, (float)button.Height / _playButton.Height);
+            if (CollectionArea() is { } area && _settings.CollectionButton is { } collection && _collectionFont is not null)
+            {
+                _collectionFont.SetTransform(Matrix.Identity);
+                _sprites.Draw(_pixelTexture, area, collection.Fill);
+                _collectionFont.DrawMiddle(_sprites, collection.Text, area.Center.ToVector2(), area.Height * 0.55f,
+                    collection.TextColor, area.Width * 0.9f);
+            }
+        }
 
         _sprites.End();
 
@@ -149,5 +193,10 @@ internal sealed class TitleScene : IScene
 
     // The textures and sound belong to GameData.
     /// <inheritdoc/>
-    public void Dispose() => _sprites.Dispose();
+    public void Dispose()
+    {
+        _sprites.Dispose();
+        _pixelTexture.Dispose();
+        _collectionFont?.Dispose();
+    }
 }

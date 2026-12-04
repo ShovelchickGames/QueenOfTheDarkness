@@ -16,6 +16,14 @@
   "headerWidthFraction": 0.39375,
   "headerMaxHeightFraction": 0.151875,
   "headerTitleGapFraction": 0.025,
+  "collectionButton": {
+    "text": "Collection",
+    "font": "Game/Fonts/DisplayFont.json",
+    "heightFraction": 0.55,
+    "gapFraction": 0.25,
+    "fill": "#000000",
+    "textColor": "#FFFFFF"
+  },
   "playButton": {
     "image": "Game/TitleScreen/PlayButton.png",
     "delaySeconds": 3,

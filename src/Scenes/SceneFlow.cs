@@ -23,15 +23,15 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
     public string? QuestionFor(IScene scene) => _questions.TryGetValue(scene, out string? question) ? question : null;
 
     // Each screen is made only when the one before it finishes.
-    private IScene Create(int index)
+    private IScene Create(int index, bool returning = false)
     {
-        IScene scene = Make(index);
+        IScene scene = Make(index, returning);
         if (flow.Questions?.GetValueOrDefault(flow.Scenes[index]) is { } question)
             _questions.Add(scene, question);
         return scene;
     }
 
-    private IScene Make(int index)
+    private IScene Make(int index, bool returning)
     {
         IScene Next() => Create(index + 1);
         return flow.Scenes[index] switch
@@ -39,7 +39,9 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
             SceneId.StudioLogo => new StudioLogoScene(device, data, Next),
             SceneId.StudioIntro => new StudioIntroScene(device, data, Next),
             SceneId.DungineIntro => new DungineIntroScene(device, data, Next),
-            SceneId.Title => new TitleScene(device, data, Next),
+            // The Collection leads back to the title, which then shows its buttons at once.
+            SceneId.Title => new TitleScene(device, data, Next,
+                () => new CollectionScene(device, data, () => Create(index, returning: true)), returning),
             SceneId.Board => new GameBoardScene(device, data),
             _ => throw new InvalidDataException($"Game/Flow.json names an unknown screen: {flow.Scenes[index]}."),
         };
