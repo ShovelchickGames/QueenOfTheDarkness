@@ -369,7 +369,7 @@ internal sealed record FloatStyle(
 /// <param name="Stack">The interrupts waiting to resolve.</param>
 /// <param name="Phases">The turn phases shown between the two sides.</param>
 /// <param name="LifeChange">What shows when a side's life changes: the amount beside the life band and the band's flashes.</param>
-/// <param name="Deck">How the player's deck looks.</param>
+/// <param name="DrawFlight">How a card drawn from the deck flies from the player's portrait to the hand.</param>
 internal sealed record BoardStyle(
     PanelStyle Panel,
     BorderStyle Borders,
@@ -389,7 +389,13 @@ internal sealed record BoardStyle(
     StackStyle Stack,
     TurnPhaseStyle Phases,
     LifeChangeStyle LifeChange,
-    DeckStyle Deck);
+    DrawFlightStyle DrawFlight);
+
+/// <summary>How a card drawn from the deck flies from the player's portrait to its place in the hand.</summary>
+/// <param name="Seconds">How long one card takes.</param>
+/// <param name="StartScale">The card's size when it leaves the portrait, as a fraction of its size in the hand.</param>
+/// <param name="StaggerSeconds">The wait between the starts of cards drawn together.</param>
+internal sealed record DrawFlightStyle(float Seconds, float StartScale, float StaggerSeconds);
 
 /// <summary>
 /// What shows when a side's life changes: "-3" or "+3" at the right of its life band, fading in, staying and
@@ -801,7 +807,6 @@ internal sealed record CardColors(
 /// <param name="EndTurnButton">The End Turn button beside the phase strip.</param>
 /// <param name="HandSortButton">The small round button that sorts the player's hand.</param>
 /// <param name="PlayAgainButton">The Play Again button.</param>
-/// <param name="Deck">Where the player's deck sits.</param>
 internal sealed record BoardLayout(
     int SlotWidth,
     int SlotHeight,
@@ -828,27 +833,7 @@ internal sealed record BoardLayout(
     float OpponentPortraitFraction,
     EndTurnButtonBox EndTurnButton,
     HandSortButtonBox HandSortButton,
-    ButtonBox PlayAgainButton,
-    DeckPile Deck);
-
-/// <summary>Where the player's deck sits: right of the player's portrait, its bottom level with the bottom of the life counter.</summary>
-/// <param name="Width">The width of the deck's top card, in design pixels.</param>
-/// <param name="Height">The height of the deck's top card.</param>
-/// <param name="Gap">The space between the portrait's outer ring and the nearest point of the deck.</param>
-internal sealed record DeckPile(int Width, int Height, int Gap);
-
-/// <summary>How the player's deck looks: a pile of face-down cards with the number of cards left on top.</summary>
-/// <param name="Back">The fill of a card's back.</param>
-/// <param name="Edge">The colour of a card's outline.</param>
-/// <param name="Pattern">The colour of the inner border on a card's back.</param>
-/// <param name="EdgeWidth">The thickness of a card's outline, in design pixels.</param>
-/// <param name="Inset">The space between the outline and the inner border.</param>
-/// <param name="LayerDegrees">The angle of each card of the pile, top card first, in degrees; the pile shows as many cards as this lists, and a deck of fewer cards shows fewer. The top card is level so that its number reads straight.</param>
-/// <param name="LayerStep">How far each layer under the top card is shifted up and to the left, in design pixels.</param>
-/// <param name="TextSize">The size of the number of cards left.</param>
-/// <param name="TextColor">The colour of that number.</param>
-internal sealed record DeckStyle(Color Back, Color Edge, Color Pattern, int EdgeWidth, int Inset, float[] LayerDegrees, float LayerStep,
-    int TextSize, Color TextColor);
+    ButtonBox PlayAgainButton);
 
 /// <summary>The two controls that sort the player's hand, at the bottom of the screen, ending left of where the hand starts: the current sort's name, left-justified, which sorts again, and, right of it, an arrow that picks the direction.</summary>
 /// <param name="Height">The height of both controls, and the width of the arrow's space, in design pixels.</param>

@@ -4,7 +4,7 @@
 # 018: A deck of cards on the player's side
 
 - **Date:** 2026-12-04
-- **Status:** Done in code and tests; not yet checked on screen
+- **Status:** Removed at the owner's request (chapter 019); kept here as the record
 - **Area:** rendering, data
 
 ## The goal

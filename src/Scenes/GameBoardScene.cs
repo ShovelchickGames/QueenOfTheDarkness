@@ -41,6 +41,12 @@ internal sealed class GameBoardScene : IScene
     private int? _dragged;
     // For each card in the player's hand, how far it has risen from half shown (0) to whole (1).
     private readonly List<float> _raise = [];
+
+    /// <summary>Cards drawn from the deck that are still flying from the portrait to the hand, and how long each has flown.</summary>
+    private readonly List<(CardDefinition Card, float Age)> _flights = [];
+
+    /// <summary>The ids of the cards in the player's hand at the last update, to see which cards were drawn since.</summary>
+    private readonly List<string> _knownHand = [];
     private int? _hovered;
     private int _sortStep;
     private string _sortLabel = "";
@@ -186,6 +192,9 @@ internal sealed class GameBoardScene : IScene
         _stackFrom.Clear();
         _stackWait = TimeSpan.Zero;
         _raise.Clear();
+        _flights.Clear();
+        _knownHand.Clear();
+        _knownHand.AddRange(_match[Side.Player].Hand.Select(card => card.Id));
         _lifeChanges.Reset(side => _match[side].Life);
         _hovered = null;
         ApplySort(0);
@@ -259,6 +268,7 @@ internal sealed class GameBoardScene : IScene
         }
 
         _sleep.Fades.Advance(_match, (float)elapsed.TotalSeconds);
+        FollowDraws((float)elapsed.TotalSeconds);
         RaiseHand((float)elapsed.TotalSeconds);
         _afloat = _dragged is null ? 0 : _afloat + (float)elapsed.TotalSeconds;
         _clock += (float)elapsed.TotalSeconds;
@@ -718,7 +728,6 @@ internal sealed class GameBoardScene : IScene
         DrawSidePanel(Side.Player);
         DrawSlots(Side.Opponent);
         DrawSlots(Side.Player);
-        DrawDeck();
         DrawHand();
         _sleep.Draw((side, slot) => SlotBounds(side, slot).Center.ToVector2());
 
@@ -1295,9 +1304,10 @@ internal sealed class GameBoardScene : IScene
     private void DrawHand()
     {
         int count = _match[Side.Player].Hand.Count;
+        HashSet<int> flying = FlyingIndexes();
         for (int i = 0; i < count; i++)
         {
-            if (i == _dragged || i == _hovered)
+            if (i == _dragged || i == _hovered || flying.Contains(i))
                 continue;
 
             Rectangle bounds = HandBounds(i, count);
@@ -1311,6 +1321,97 @@ internal sealed class GameBoardScene : IScene
             }
 
             DrawTurnedHandCard(i, bounds, angle);
+        }
+
+        DrawFlights(count);
+    }
+
+    /// <summary>
+    /// Notices cards that joined the player's hand since the last update (cards drawn) and starts each flying from the
+    /// portrait, and moves the cards already flying on.
+    /// </summary>
+    /// <param name="seconds">Time since the previous update.</param>
+    private void FollowDraws(float seconds)
+    {
+        IReadOnlyList<CardDefinition> hand = _match[Side.Player].Hand;
+        var counts = new Dictionary<string, int>();
+        foreach (string id in _knownHand)
+            counts[id] = counts.GetValueOrDefault(id) + 1;
+
+        DrawFlightStyle style = Style.DrawFlight;
+        int arrivals = _flights.Count;
+        foreach (CardDefinition card in hand)
+        {
+            if (counts.GetValueOrDefault(card.Id) > 0)
+            {
+                counts[card.Id]--;
+                continue;
+            }
+
+            // Cards drawn together start one after another.
+            _flights.Add((card, -arrivals++ * style.StaggerSeconds));
+        }
+
+        _knownHand.Clear();
+        _knownHand.AddRange(hand.Select(card => card.Id));
+        for (int i = _flights.Count - 1; i >= 0; i--)
+        {
+            (CardDefinition card, float age) = _flights[i];
+            age += seconds;
+            if (age >= style.Seconds || !hand.Any(held => held.Id == card.Id))
+                _flights.RemoveAt(i);
+            else
+                _flights[i] = (card, age);
+        }
+    }
+
+    /// <summary>Where in the hand each flying card will land: the last card of its kind not already taken by another flight.</summary>
+    private HashSet<int> FlyingIndexes() => [.. FlightTargets().Select(flight => flight.Index)];
+
+    private List<(int Index, float Age)> FlightTargets()
+    {
+        IReadOnlyList<CardDefinition> hand = _match[Side.Player].Hand;
+        var taken = new HashSet<int>();
+        var targets = new List<(int, float)>();
+        foreach ((CardDefinition card, float age) in _flights)
+        {
+            for (int i = hand.Count - 1; i >= 0; i--)
+            {
+                if (hand[i].Id != card.Id || taken.Contains(i))
+                    continue;
+
+                taken.Add(i);
+                targets.Add((i, age));
+                break;
+            }
+        }
+
+        return targets;
+    }
+
+    /// <summary>Draws the cards flying from the player's portrait to their places in the hand.</summary>
+    /// <param name="count">The number of cards in the hand.</param>
+    private void DrawFlights(int count)
+    {
+        DrawFlightStyle style = Style.DrawFlight;
+        var from = new Vector2(ColumnX(), PortraitCentreY(Side.Player));
+        foreach ((int index, float age) in FlightTargets())
+        {
+            if (age < 0)
+                continue;
+
+            float t = MathHelper.SmoothStep(0, 1, Math.Clamp(age / style.Seconds, 0, 1));
+            Rectangle rest = HandBounds(index, count);
+            Vector2 middle = Vector2.Lerp(from, rest.Center.ToVector2(), t);
+            float grown = MathHelper.Lerp(style.StartScale, 1, t);
+            var size = new Point((int)MathF.Round(rest.Width * grown), (int)MathF.Round(rest.Height * grown));
+            var bounds = new Rectangle((int)MathF.Round(middle.X - size.X / 2f), (int)MathF.Round(middle.Y - size.Y / 2f),
+                size.X, size.Y);
+            float angle = Fan(index, count).Angle * t;
+            if (MathF.Abs(angle) < 1e-4f)
+                DrawHandCard(index, bounds);
+            else
+                DrawTurnedHandCard(index, bounds, angle);
         }
     }
 
@@ -1672,50 +1773,6 @@ internal sealed class GameBoardScene : IScene
         Rectangle name = SortBox();
         Text(_sortLabel, new Vector2(name.Left + box.Padding + _font.Width(_sortLabel, box.TextSize) / 2f, name.Center.Y),
             box.TextSize, colors.Text);
-    }
-
-    private const int DeckTextureScale = 6;
-    private Texture2D? _deckBack;
-
-    /// <summary>Draws the player's deck: a pile of face-down cards, with the number left on the top one.</summary>
-    private void DrawDeck()
-    {
-        DeckPile place = Layout.Deck;
-        DeckStyle deck = Style.Deck;
-        // Its bottom edge is level with the bottom of the life counter, and it is as near the portrait's outer ring
-        // as the gap allows: the ring curves away, so the deck's nearest point is its upper left corner or its left edge.
-        (float ringRadius, float outerRadius) = RingRadii(Side.Player);
-        LifeBadge life = Style.LifeBadge;
-        float centreY = PortraitCentreY(Side.Player);
-        float lifeBottom = centreY + ringRadius - Style.PortraitRing.Width / 2f
-            + _manaFont.CapHeightFraction * life.TextSize + 2 * life.VerticalPadding;
-        float deckTop = MathF.Round(lifeBottom) - place.Height;
-        float across = MathF.Max(0, deckTop - centreY);
-        float reach = outerRadius + place.Gap;
-        float left = ColumnX() + MathF.Sqrt(MathF.Max(0, reach * reach - across * across));
-        var top = new Rectangle((int)MathF.Round(left), (int)deckTop, place.Width, place.Height);
-        int cards = _match[Side.Player].Deck.Count;
-        int radius = Style.Corners.Card;
-        if (cards == 0)
-        {
-            _rounded.DashedOutline(_sprites, top, radius, Style.SlotOutline.Width, Style.SlotOutline.Dash,
-                Style.SlotOutline.Gap, _settings.Colors.Slot);
-            return;
-        }
-
-        // Each card under the top one is a little further up and to the left, at its own angle, deepest first.
-        _deckBack ??= DeckBack.Create(_device, deck, place.Width, place.Height, radius, DeckTextureScale);
-        int layers = Math.Min(cards, deck.LayerDegrees.Length);
-        var origin = new Vector2(_deckBack.Width / 2f, _deckBack.Height / 2f);
-        for (int layer = layers - 1; layer >= 0; layer--)
-        {
-            Vector2 middle = top.Center.ToVector2() - new Vector2(layer * deck.LayerStep);
-            _sprites.Draw(_deckBack, middle, null, Color.White, MathHelper.ToRadians(deck.LayerDegrees[layer]), origin,
-                1f / DeckTextureScale, SpriteEffects.None, 0);
-        }
-
-        _font.DrawInkedIn(_sprites, $"{cards}", top.Center.ToVector2(), deck.TextSize, deck.TextColor,
-            place.Width / 2f - deck.Inset - 3);
     }
 
     /// <summary>Draws End Turn with a light that travels around the border when the turn can end.</summary>
