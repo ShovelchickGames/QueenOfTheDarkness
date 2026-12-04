@@ -22,3 +22,11 @@ Counts are unchanged: 120 certain, 1 likely, 156 uncertain.
 ## Verification
 
 Build clean and tests pass. **Not verified:** the Rows button on screen.
+
+## Follow-up: the Rows button removed
+
+The owner asked for the Rows button to be taken off the Collection screen. It and its code are gone; the page shows `columns` by `rows` cards from `Game/Collection/Collection.json` again (6 by 2). The two A-to-Z lists stay. **Not verified:** on screen.
+
+## Follow-up: cards listed alphabetically
+
+The Collection now shows each set's cards in alphabetical order by name (case-insensitive) rather than file order. **Not verified:** on screen.

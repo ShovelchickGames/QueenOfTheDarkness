@@ -30,8 +30,6 @@ internal sealed class CollectionScene : IScene
     private readonly CardRenderer _cards;
     private int _set;
     private int _page;
-    // Rows of cards on a page; the Rows button goes through 1, 2 and 3.
-    private int _rows;
     private CardDefinition? _zoomed;
     private Point _pointer;
 
@@ -45,11 +43,11 @@ internal sealed class CollectionScene : IScene
         _device = device;
         _back = back;
         _settings = data.Load<CollectionSettings>("Game/Collection/Collection.json");
-        _rows = Math.Clamp(_settings.Rows, 1, 3);
         _board = data.Load<BoardSettings>("GameBoard/GameBoard.json").Validate("GameBoard/GameBoard.json");
-        // The library checks every card; the sets are then shown as their files list them.
+        // The library checks every card; each set is then shown alphabetically by card name.
         _ = data.LoadSets();
-        _sets = [.. data.LoadSetFiles().Where(set => set.Cards.Length > 0)];
+        _sets = [.. data.LoadSetFiles().Where(set => set.Cards.Length > 0)
+            .Select(set => set with { Cards = [.. set.Cards.OrderBy(card => card.Name, StringComparer.OrdinalIgnoreCase)] })];
         if (_sets.Count == 0)
             throw new InvalidDataException("There is no set with cards to show in the Collection.");
 
@@ -74,12 +72,12 @@ internal sealed class CollectionScene : IScene
 
     private SetFile Set => _sets[_set];
 
-    private int PerPage => Math.Max(1, _settings.Columns * _rows);
+    private int PerPage => Math.Max(1, _settings.Columns * Math.Max(1, _settings.Rows));
 
     private int Pages => Math.Max(1, (Set.Cards.Length + PerPage - 1) / PerPage);
 
     /// <summary>Where each control and card goes in the current window.</summary>
-    private (Rectangle Back, Rectangle RowsButton, Rectangle PreviousSet, Rectangle NextSet, Rectangle PreviousPage, Rectangle NextPage,
+    private (Rectangle Back, Rectangle PreviousSet, Rectangle NextSet, Rectangle PreviousPage, Rectangle NextPage,
         Rectangle[] Cards, int HeaderMiddle, int FooterMiddle, int TextSize) Arrange()
     {
         Viewport view = _device.Viewport;
@@ -95,7 +93,6 @@ internal sealed class CollectionScene : IScene
         int headerY = margin;
         int footerY = view.Height - margin - bar;
         Rectangle back = Button(margin, headerY);
-        Rectangle rowsButton = Button(view.Width - margin - buttonWidth, headerY);
         Rectangle previousSet = Button(view.Width / 2 - buttonWidth - (int)(view.Width * 0.14f), headerY);
         Rectangle nextSet = Button(view.Width / 2 + (int)(view.Width * 0.14f), headerY);
         Rectangle previousPage = Button(view.Width / 2 - buttonWidth - (int)(view.Width * 0.14f), footerY);
@@ -105,7 +102,7 @@ internal sealed class CollectionScene : IScene
         int top = headerY + bar + margin;
         int bottom = footerY - margin;
         int gap = (int)(unit * 0.02f);
-        int columns = Math.Max(1, _settings.Columns), rows = _rows;
+        int columns = Math.Max(1, _settings.Columns), rows = Math.Max(1, _settings.Rows);
         float height = Math.Min((bottom - top - gap * (rows - 1)) / (float)rows,
             (view.Width - 2 * margin - gap * (columns - 1)) / (float)columns / CardAspect);
         int cardHeight = (int)height, cardWidth = (int)(height * CardAspect);
@@ -118,7 +115,7 @@ internal sealed class CollectionScene : IScene
                 cardWidth, cardHeight);
         }
 
-        return (back, rowsButton, previousSet, nextSet, previousPage, nextPage, cards, headerY + bar / 2, footerY + bar / 2, textSize);
+        return (back, previousSet, nextSet, previousPage, nextPage, cards, headerY + bar / 2, footerY + bar / 2, textSize);
     }
 
     private Rectangle ZoomBounds()
@@ -157,9 +154,7 @@ internal sealed class CollectionScene : IScene
         if (layout.Back.Contains(input.Pointer))
             return _back();
 
-        if (layout.RowsButton.Contains(input.Pointer))
-            ChangeRows();
-        else if (layout.PreviousSet.Contains(input.Pointer))
+        if (layout.PreviousSet.Contains(input.Pointer))
             ChangeSet(-1);
         else if (layout.NextSet.Contains(input.Pointer))
             ChangeSet(1);
@@ -178,14 +173,6 @@ internal sealed class CollectionScene : IScene
         }
 
         return this;
-    }
-
-    // 1 row, then 2, then 3, then 1 again; the first card on the page stays on it.
-    private void ChangeRows()
-    {
-        int first = _page * PerPage;
-        _rows = _rows % 3 + 1;
-        _page = Math.Min(first / PerPage, Pages - 1);
     }
 
     // The sets go round: after the last comes the first.
@@ -207,7 +194,6 @@ internal sealed class CollectionScene : IScene
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
 
         DrawButton(layout.Back, "Back", layout.TextSize);
-        DrawButton(layout.RowsButton, $"Rows: {_rows}", layout.TextSize);
         DrawButton(layout.PreviousSet, "Previous set", layout.TextSize);
         DrawButton(layout.NextSet, "Next set", layout.TextSize);
         DrawButton(layout.PreviousPage, "Previous page", layout.TextSize, enabled: _page > 0);
