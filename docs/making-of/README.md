@@ -47,3 +47,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 029 | 2026-12-04 | [Collection](029-collection.md) | A Collection button on the title screen opens a browser for the cards of each set (page, set, enlarge). |
 | 030 | 2026-12-04 | [Doublestrike](030-doublestrike.md) | New keyword: deals Quickstrike and regular combat damage; no card uses it yet. |
 | 031 | 2026-12-04 | [Keyword definitions](031-keyword-definitions.md) | The reminder text of eleven keywords replaced with the owner's wording. |
+| 032 | 2026-12-04 | [Rows button and A-to-Z lists](032-collection-rows-and-card-lists.md) | A Rows button (1/2/3) on the Collection screen; the Unlimited/2ED list as an alphabetical table and a plain-text file. |
