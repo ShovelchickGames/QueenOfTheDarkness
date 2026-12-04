@@ -87,6 +87,7 @@ internal sealed class GameBoardScene : IScene
     private readonly LifeChangeTracker _lifeChanges;
     private readonly SleepIcons _sleep;
     private TimeSpan _wait;
+    private bool _endingTurn;
     // How long the stack has waited, and where on screen each interrupt on it came from.
     private TimeSpan _stackWait;
     private readonly List<Point> _stackFrom = [];
@@ -197,6 +198,7 @@ internal sealed class GameBoardScene : IScene
         _attack = null;
         _spell = null;
         _wait = TimeSpan.Zero;
+        _endingTurn = false;
     }
 
     /// <summary>
@@ -301,6 +303,8 @@ internal sealed class GameBoardScene : IScene
             {
                 if (_match.Current == Side.Opponent || (_match.Phase == TurnPhase.Battle && !_match.CanAdvancePlayerPhase))
                     Pace(elapsed);
+                else if (_endingTurn && _match.CanAdvancePlayerPhase)
+                    AdvancePlayerPhase();
                 else if (CanAdvancePhase && CurrentPhaseIndex() is int phase && _autoPhase[phase] && !HasMoves)
                 {
                     _wait += elapsed;
@@ -379,7 +383,11 @@ internal sealed class GameBoardScene : IScene
         if (OverEndTurn(_pointer))
         {
             if (CanEndTurn)
-                AdvancePlayerPhase();
+            {
+                _endingTurn = true;
+                if (_match.CanAdvancePlayerPhase)
+                    AdvancePlayerPhase();
+            }
             return;
         }
 
@@ -429,7 +437,7 @@ internal sealed class GameBoardScene : IScene
     private bool CanDrag(int index) => _animation is null
         && (_match[Side.Player].Hand[index].Type == CardType.Interrupt
             ? _match.CanCastInterrupt(Side.Player, index)
-            : PlayersMove && _match.Stack.Count == 0 && _match.CanCast(index));
+            : PlayersMove && !_endingTurn && _match.Stack.Count == 0 && _match.CanCast(index));
 
     /// <summary>Casts the dragged card if it was let go over a valid slot; otherwise it returns to the hand.</summary>
     /// <param name="hand">The card's position in the hand.</param>
@@ -1515,10 +1523,10 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>True while the player may end the turn.</summary>
-    private bool CanEndTurn => _match.Phase == TurnPhase.End && _match.CanAdvancePlayerPhase
-        && _animation is null && _dragged is null;
+    private bool CanEndTurn => !_endingTurn && _match.Current == Side.Player && _match.Phase != TurnPhase.Over
+        && _match.Stack.Count == 0 && _animation is null && _dragged is null;
 
-    private bool CanAdvancePhase => CurrentPhaseIndex() is not null && _match.CanAdvancePlayerPhase
+    private bool CanAdvancePhase => !_endingTurn && CurrentPhaseIndex() is not null && _match.CanAdvancePlayerPhase
         && _animation is null && _dragged is null;
 
     private int? CurrentPhaseIndex()
@@ -1536,6 +1544,8 @@ internal sealed class GameBoardScene : IScene
         _spell = null;
         _wait = TimeSpan.Zero;
         _match.AdvancePlayerPhase();
+        if (_match.Current != Side.Player)
+            _endingTurn = false;
     }
 
     /// <summary>True while the player may still cast a card.</summary>
