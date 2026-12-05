@@ -49,3 +49,5 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 031 | 2026-12-04 | [Keyword definitions](031-keyword-definitions.md) | The reminder text of eleven keywords replaced with the owner's wording. |
 | 032 | 2026-12-04 | [Rows button and A-to-Z lists](032-collection-rows-and-card-lists.md) | A Rows button (1/2/3) on the Collection screen; the Unlimited/2ED list as an alphabetical table and a plain-text file. |
 | 033 | 2026-12-05 | [Actors renamed Everwoven](033-actors-renamed-everwoven.md) | The `Actor` data folder is now `Everwoven`; references, tests and docs updated. |
+| 034 | 2026-12-05 | [Closing the iteration](034-closing-the-iteration.md) | The documents for version 1.0.0.0 are written for this game: README, changelog, release notes, manual, known issues, roadmap, FAQ, notices, lore and the source notes. |
+| 035 | 2026-12-05 | [What carries forward](035-what-carries-forward.md) | What *TheMonk* should take from this game, and what it should leave behind. |
