@@ -1,4 +1,4 @@
-# Mob and actor colors
+# Mob and Everwoven colors
 
 Status: **Canon.** The owner stated every color here. A mob can have more than one. The Rainbow Slime is Red "for now".
 
@@ -19,11 +19,11 @@ Status: **Canon.** The owner stated every color here. A mob can have more than o
 | Spiders | Green |
 | Zombies | Purple, Red, Green, Blue and White |
 
-## Actors
+## Everwoven
 
 Status: **Canon.** The owner stated every color here. Jeffery has none yet.
 
-| Actor | Color |
+| Everwoven | Color |
 | --- | --- |
 | Abbazagorath | Red |
 | Cinderhoof | Red |

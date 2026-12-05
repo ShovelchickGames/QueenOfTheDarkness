@@ -49,7 +49,7 @@ internal enum BoardEnd
     Rightmost
 }
 
-/// <summary>How a computer opponent plays, from its data file in an Actor or Mob folder.</summary>
+/// <summary>How a computer opponent plays, from its data file in an Everwoven or Mob folder.</summary>
 /// <param name="CastPriority">How cards are compared; each entry breaks ties left by the ones before.</param>
 /// <param name="SlotPreference">The kinds of slot, best first. All three must be listed once.</param>
 internal sealed record OpponentBehavior(

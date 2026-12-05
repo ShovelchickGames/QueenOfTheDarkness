@@ -1,8 +1,8 @@
 {
   "campaign": { "afterWin": "Next", "afterLoss": "Restart", "afterFinalWin": "Restart" },
   "player": {
-    "character": "Actor/Dronningen/Dronningen.json",
-    "portrait": "Actor/Dronningen/Dronningen-Portrait.png"
+    "character": "Everwoven/Dronningen/Dronningen.json",
+    "portrait": "Everwoven/Dronningen/Dronningen-Portrait.png"
   },
   "opponents": [
     {

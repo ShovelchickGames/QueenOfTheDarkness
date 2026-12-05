@@ -523,7 +523,7 @@ public class MatchTests
             setup.Opponents.Select(side => data.Load<CharacterData>(side.Character).Name));
 
         // Sir Roderick is in no match, but his deck must load and play.
-        SideSettings roderick = setup.Player with { Character = "Actor/SirRoderick/SirRoderick.json" };
+        SideSettings roderick = setup.Player with { Character = "Everwoven/SirRoderick/SirRoderick.json" };
         Assert.Equal(40, data.LoadDeck(roderick, rules).Count);
         for (int seed = 0; seed < 20; seed++)
         {

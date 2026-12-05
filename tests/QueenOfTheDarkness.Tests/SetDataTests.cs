@@ -80,7 +80,7 @@ public class SetDataTests
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         GameRules rules = data.Load<GameRules>("Rules/Rules.json");
         MatchSettings setup = data.Load<MatchSettings>("Match.json");
-        Assert.Equal("Actor/Dronningen/Dronningen.json", setup.Player.Character);
+        Assert.Equal("Everwoven/Dronningen/Dronningen.json", setup.Player.Character);
         Assert.Equal("Green", Assert.Single(Assert.IsType<string[]>(data.Load<CharacterData>(setup.Player.Character).Colors)));
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", setup.Player.Portrait)));
         List<CardDefinition> deck = data.LoadDeck(setup.Player, rules);
@@ -234,10 +234,10 @@ public class SetDataTests
 
         (string Character, string Color)[] decks =
         [
-            ("Actor/SirRoderick/SirRoderick.json", "White"),
-            ("Actor/Mordenhalden/Mordenhalden.json", "Blue"),
-            ("Actor/Abbazagorath/Abbazagorath.json", "Red"),
-            ("Actor/Shagobeth/Shagobeth.json", "Purple"),
+            ("Everwoven/SirRoderick/SirRoderick.json", "White"),
+            ("Everwoven/Mordenhalden/Mordenhalden.json", "Blue"),
+            ("Everwoven/Abbazagorath/Abbazagorath.json", "Red"),
+            ("Everwoven/Shagobeth/Shagobeth.json", "Purple"),
             ("Mob/Rats/Rats.json", "Purple"),
             ("Mob/Zombies/Zombies.json", "Purple"),
             ("Mob/Bats/Bats.json", "Purple"),
@@ -330,7 +330,7 @@ public class SetDataTests
             Assert.Equal(colors, data.Load<CharacterData>(file).Validate(file, frames).Colors);
         }
 
-        foreach (string file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "AppData", "Actor"), "*.json", SearchOption.AllDirectories))
+        foreach (string file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "AppData", "Everwoven"), "*.json", SearchOption.AllDirectories))
         {
             string relative = Path.GetRelativePath(Path.Combine(AppContext.BaseDirectory, "AppData"), file);
             data.Load<CharacterData>(relative).Validate(relative, frames);

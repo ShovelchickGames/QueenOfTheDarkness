@@ -1,11 +1,11 @@
 {
   "exclude": [
-    "Actor/*/*-FrontView.png",
-    "Actor/*/*-SideView.png",
+    "Everwoven/*/*-FrontView.png",
+    "Everwoven/*/*-SideView.png",
     "Mob/*/*-FrontView.png"
   ],
   "resize": [
-    { "files": "Actor/*/*-Portrait.png", "maxPixels": 512 },
+    { "files": "Everwoven/*/*-Portrait.png", "maxPixels": 512 },
     { "files": "Mob/*/*-Portrait.png", "maxPixels": 512 }
   ]
 }

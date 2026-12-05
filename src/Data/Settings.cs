@@ -271,13 +271,13 @@ internal sealed record MatchSettings(SideSettings Player, SideSettings[] Opponen
 /// <param name="Deck">The deck file. Left out when the character or mob file holds the deck.</param>
 internal sealed record SideSettings(string Character, string Portrait, string? Deck = null);
 
-/// <summary>A data file in an Actor or Mob folder, for the characters the game reads.</summary>
+/// <summary>A data file in an Everwoven or Mob folder, for the characters the game reads.</summary>
 /// <param name="Name">The name shown on the board.</param>
 /// <param name="Description">A short description.</param>
 /// <param name="Title">An epithet, if there is one.</param>
 /// <param name="Biography">The longer story, if there is one.</param>
 /// <param name="Behavior">How it plays as the computer opponent. Required for the opponent.</param>
-/// <param name="Deck">Its deck, unless Match.json names a deck file for it. An actor not in a match keeps one too.</param>
+/// <param name="Deck">Its deck, unless Match.json names a deck file for it. An Everwoven not in a match keeps one too.</param>
 /// <param name="Cards">The cards this mob owns. They join the library with the cards of the sets.</param>
 /// <param name="Colors">The colours of the character or mob itself, each naming a frame in Card/Frames.json. They are separate from the colours of its cards.</param>
 internal sealed record CharacterData(
