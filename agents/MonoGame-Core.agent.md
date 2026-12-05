@@ -1,6 +1,6 @@
 # MonoGame Core Agent
 
-Read [AGENTS.md](../AGENTS.md) before applying this framework supplement.
+Read [AGENT.md](../AGENT.md) before applying this framework supplement.
 
 ## Responsibility
 

@@ -1,6 +1,6 @@
 # MonoGame Testing, Debugging and Deployment Agent
 
-Read [AGENTS.md](../AGENTS.md) for routing.
+Read [AGENT.md](../AGENT.md) for routing.
 
 ## Responsibility
 

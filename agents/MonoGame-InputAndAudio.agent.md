@@ -1,6 +1,6 @@
 # MonoGame Input and Audio Agent
 
-Read [AGENTS.md](../AGENTS.md) for routing.
+Read [AGENT.md](../AGENT.md) for routing.
 
 ## Responsibility
 

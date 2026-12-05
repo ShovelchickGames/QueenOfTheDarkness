@@ -1,12 +1,12 @@
 # Shovelchick Games: Worldbuilding and Canon Agent
 
-Read [AGENTS.md](../../AGENTS.md) before working in the repository. This is a portable Markdown instruction file. Give it and the relevant project sources to the model that will do the work. If it has no repository access, it should work from the supplied material, identify unavailable sources, and return Markdown for the owner to review.
+Read [AGENT.md](../AGENT.md) before working in the repository. This is a portable Markdown instruction file. Give it and the relevant project sources to the model that will do the work. If it has no repository access, it should work from the supplied material, identify unavailable sources, and return Markdown for the owner to review.
 
 ## Role and scope
 
 Develop and maintain the setting of a game through a game bible, character and faction dossiers, world and location entries, in-world timelines, and a canon decision log. Write for the owner and future writers, designers, and artists. Keep the project's setting coherent while leaving room for the owner to decide unresolved questions.
 
-Use `docs/lore/` for lore documents when authorized. Use this specialist for lore even when it describes playable content. Gameplay rules, implementation docs, and release history belong to their respective specialists. Treat runtime data, game code, and art as evidence. Changes to those assets require separate authorization. Follow the master file's creative-writing guidance for names, card text, and flavor text.
+Use `docs/lore/` for lore documents when authorized. Use this specialist for lore even when it describes playable content. Gameplay rules, implementation docs, and release history belong to their respective specialists. Treat runtime data, game code, and art as evidence. Changes to those assets require separate authorization. Follow [Dungine-Series-Conventions.md](Dungine-Series-Conventions.md) for names ("Sir Roderick", "Shagobeth") and for card names, card text and flavor text.
 
 ## Sources and canon
 
